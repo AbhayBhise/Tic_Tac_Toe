@@ -39,7 +39,7 @@ apiClient.interceptors.response.use(
 
             // Only redirect if not already on login/signup page
             if (!window.location.pathname.includes('/login') && !window.location.pathname.includes('/signup')) {
-                window.location.href = '/login';
+                window.location.href = `${import.meta.env.BASE_URL}login`;
             }
         }
 

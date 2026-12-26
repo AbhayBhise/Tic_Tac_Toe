@@ -28,7 +28,7 @@ const RootRoute = () => {
 function App() {
   return (
     <ErrorBoundary>
-      <Router>
+      <Router basename={import.meta.env.BASE_URL}>
         <ToastProvider>
           <AuthProvider>
             <Toast />
