@@ -126,8 +126,30 @@ const getMe = async (req, res) => {
     }
 };
 
+// @desc    Check if username is available
+// @route   GET /api/auth/check-username?username=...
+// @access  Public
+const checkUsername = async (req, res) => {
+    try {
+        const username = req.query.username.trim();
+        const exists = await User.exists({ username });
+
+        res.set('Cache-Control', 'no-store');
+        res.status(200).json({
+            success: true,
+            available: !exists
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
 module.exports = {
     register,
     login,
-    getMe
+    getMe,
+    checkUsername
 };

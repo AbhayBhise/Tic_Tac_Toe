@@ -1,4 +1,4 @@
-const { body, param, validationResult } = require('express-validator');
+const { body, param, query, validationResult } = require('express-validator');
 
 /**
  * Middleware to handle validation errors
@@ -138,10 +138,22 @@ const updateProfileValidation = [
     handleValidationErrors
 ];
 
+const checkUsernameValidation = [
+    query('username')
+        .trim()
+        .isLength({ min: 3, max: 20 })
+        .withMessage('Username must be between 3 and 20 characters')
+        .matches(/^[a-zA-Z0-9_]+$/)
+        .withMessage('Username can only contain letters, numbers, and underscores'),
+
+    handleValidationErrors
+];
+
 module.exports = {
     handleValidationErrors,
     registerValidation,
     loginValidation,
+    checkUsernameValidation,
     startSinglePlayerValidation,
     gameMoveValidation,
     localMultiplayerStartValidation,

@@ -83,6 +83,61 @@
   cursor: not-allowed;
 }
 
+.form-group input.input-valid {
+  border-color: #27ae60;
+}
+
+.form-group input.input-valid:focus {
+  border-color: #27ae60;
+  box-shadow: 0 0 0 3px rgba(39, 174, 96, 0.15);
+}
+
+.form-group input.input-invalid {
+  border-color: #e74c3c;
+}
+
+.form-group input.input-invalid:focus {
+  border-color: #e74c3c;
+  box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.15);
+}
+
+.input-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 500;
+  margin-top: 2px;
+}
+
+.status-checking {
+  color: #667eea;
+}
+
+.status-available {
+  color: #27ae60;
+}
+
+.status-taken,
+.status-invalid {
+  color: #e74c3c;
+}
+
+.spinner-inline {
+  width: 12px;
+  height: 12px;
+  border: 2px solid rgba(102, 126, 234, 0.25);
+  border-top-color: #667eea;
+  border-radius: 50%;
+  animation: spinInline 0.7s linear infinite;
+}
+
+@keyframes spinInline {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
 .btn-primary {
   padding: 14px 24px;
   font-size: 16px;

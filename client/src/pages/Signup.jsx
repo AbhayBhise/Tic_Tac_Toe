@@ -1,7 +1,11 @@
-import { useState } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
+import { checkUsernameAvailability } from '../services/authService';
 import '../styles/Auth.css';
+
+const USERNAME_REGEX = /^[a-zA-Z0-9_]+$/;
+const DEBOUNCE_MS = 400;
 
 const Signup = () => {
     const [formData, setFormData] = useState({
@@ -12,9 +16,66 @@ const Signup = () => {
     });
     const [isLoading, setIsLoading] = useState(false);
     const [localError, setLocalError] = useState('');
+    // 'idle' | 'invalid' | 'checking' | 'available' | 'taken' | 'error'
+    const [usernameStatus, setUsernameStatus] = useState('idle');
+    const [usernameHint, setUsernameHint] = useState('');
 
+    const usernameCacheRef = useRef(new Map());
     const { register } = useAuth();
     const navigate = useNavigate();
+
+    useEffect(() => {
+        const trimmed = formData.username.trim();
+
+        if (!trimmed) {
+            setUsernameStatus('idle');
+            setUsernameHint('');
+            return;
+        }
+
+        if (trimmed.length < 3 || trimmed.length > 20) {
+            setUsernameStatus('invalid');
+            setUsernameHint('Username must be 3–20 characters');
+            return;
+        }
+
+        if (!USERNAME_REGEX.test(trimmed)) {
+            setUsernameStatus('invalid');
+            setUsernameHint('Only letters, numbers, and underscores allowed');
+            return;
+        }
+
+        if (usernameCacheRef.current.has(trimmed)) {
+            const isAvailable = usernameCacheRef.current.get(trimmed);
+            setUsernameStatus(isAvailable ? 'available' : 'taken');
+            setUsernameHint(isAvailable ? 'Username is available' : 'Username is already taken');
+            return;
+        }
+
+        setUsernameStatus('checking');
+        setUsernameHint('Checking availability...');
+
+        const controller = new AbortController();
+        const timerId = setTimeout(async () => {
+            try {
+                const res = await checkUsernameAvailability(trimmed, controller.signal);
+                usernameCacheRef.current.set(trimmed, res.available);
+                setUsernameStatus(res.available ? 'available' : 'taken');
+                setUsernameHint(res.available ? 'Username is available' : 'Username is already taken');
+            } catch (err) {
+                if (err.name === 'CanceledError' || err.name === 'AbortError' || controller.signal.aborted) {
+                    return;
+                }
+                setUsernameStatus('error');
+                setUsernameHint('');
+            }
+        }, DEBOUNCE_MS);
+
+        return () => {
+            clearTimeout(timerId);
+            controller.abort();
+        };
+    }, [formData.username]);
 
     const handleChange = (e) => {
         setFormData({
@@ -28,9 +89,21 @@ const Signup = () => {
         e.preventDefault();
         setLocalError('');
 
+        const trimmedUsername = formData.username.trim();
+
         // Validation
-        if (!formData.email || !formData.username || !formData.password || !formData.confirmPassword) {
+        if (!formData.email || !trimmedUsername || !formData.password || !formData.confirmPassword) {
             setLocalError('Please fill in all fields');
+            return;
+        }
+
+        if (trimmedUsername.length < 3 || trimmedUsername.length > 20 || !USERNAME_REGEX.test(trimmedUsername)) {
+            setLocalError('Username must be 3–20 characters (letters, numbers, underscores only)');
+            return;
+        }
+
+        if (usernameStatus === 'taken') {
+            setLocalError('That username is already taken. Please choose another.');
             return;
         }
 
@@ -44,16 +117,11 @@ const Signup = () => {
             return;
         }
 
-        if (formData.username.length < 3) {
-            setLocalError('Username must be at least 3 characters');
-            return;
-        }
-
         setIsLoading(true);
 
         const result = await register({
             email: formData.email,
-            username: formData.username,
+            username: trimmedUsername,
             password: formData.password
         });
 
@@ -62,9 +130,21 @@ const Signup = () => {
         if (result.success) {
             navigate('/');
         } else {
+            if (result.message?.toLowerCase().includes('username')) {
+                usernameCacheRef.current.set(trimmedUsername, false);
+                setUsernameStatus('taken');
+                setUsernameHint('Username is already taken');
+            }
             setLocalError(result.message);
         }
     };
+
+    const usernameInputClass =
+        usernameStatus === 'available'
+            ? 'input-valid'
+            : usernameStatus === 'taken' || usernameStatus === 'invalid'
+                ? 'input-invalid'
+                : '';
 
     return (
         <div className="auth-container">
@@ -101,6 +181,7 @@ const Signup = () => {
                             type="text"
                             id="username"
                             name="username"
+                            className={usernameInputClass}
                             value={formData.username}
                             onChange={handleChange}
                             placeholder="Choose a username"
@@ -108,7 +189,21 @@ const Signup = () => {
                             required
                             minLength={3}
                             maxLength={20}
+                            aria-describedby="username-status"
+                            aria-invalid={usernameStatus === 'taken' || usernameStatus === 'invalid'}
                         />
+                        {usernameStatus !== 'idle' && usernameHint && (
+                            <span
+                                id="username-status"
+                                className={`input-status status-${usernameStatus}`}
+                                aria-live="polite"
+                            >
+                                {usernameStatus === 'checking' && <span className="spinner-inline" aria-hidden="true" />}
+                                {usernameStatus === 'available' && '✓ '}
+                                {(usernameStatus === 'taken' || usernameStatus === 'invalid') && '✕ '}
+                                {usernameHint}
+                            </span>
+                        )}
                     </div>
 
                     <div className="form-group">
@@ -143,7 +238,7 @@ const Signup = () => {
                     <button
                         type="submit"
                         className="btn-primary"
-                        disabled={isLoading}
+                        disabled={isLoading || usernameStatus === 'taken' || usernameStatus === 'invalid'}
                     >
                         {isLoading ? 'Creating account...' : 'Sign Up'}
                     </button>

@@ -26,6 +26,15 @@ export const getCurrentUser = async () => {
     return response.data;
 };
 
+// Check username availability
+export const checkUsernameAvailability = async (username, signal) => {
+    const response = await apiClient.get('/api/auth/check-username', {
+        params: { username },
+        signal
+    });
+    return response.data;
+};
+
 // Logout user
 export const logout = () => {
     localStorage.removeItem('token');
