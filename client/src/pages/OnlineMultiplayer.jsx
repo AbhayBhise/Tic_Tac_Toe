@@ -56,6 +56,8 @@ const OnlineMultiplayer = () => {
     const [gameResult, setGameResult] = useState(null);
     const [winningLine, setWinningLine] = useState([]);
     const [opponentLeft, setOpponentLeft] = useState(false);
+    const [rematchState, setRematchState] = useState('idle'); // idle, requested, incoming, declined
+    const [series, setSeries] = useState({ totalMatches: 0, ties: 0, wins: {} });
     const [error, setError] = useState('');
     const [countdown, setCountdown] = useState(null); // null, 3, 2, 1, 'GO!'
     const confirmedStateRef = useRef({ board: Array(9).fill(null), turn: 'X', seq: 0 });
@@ -234,8 +236,45 @@ const OnlineMultiplayer = () => {
             };
             setBoard(finalBoard);
             setGameMode('finished');
+            setRematchState('idle');
+            if (data.series) {
+                setSeries(data.series);
+            }
             setGameResult(data.winner === 'tie' ? "It's a Tie!" : `${data.winner} Wins!`);
             setWinningLine(data.winningLine || []);
+        });
+
+        socket.on('rematch:waiting', () => {
+            setRematchState('requested');
+        });
+
+        socket.on('rematch:requested', () => {
+            setRematchState('incoming');
+        });
+
+        socket.on('rematch:declined', () => {
+            setRematchState('declined');
+        });
+
+        socket.on('rematch:started', (data) => {
+            clearCountdownTimers();
+            const freshBoard = data.board || Array(9).fill(null);
+            confirmedStateRef.current = {
+                board: freshBoard,
+                turn: data.currentTurn || 'X',
+                seq: data.seq || 0
+            };
+            setMySymbol(data.yourSymbol);
+            setBoard([...freshBoard]);
+            setCurrentTurn(data.currentTurn || 'X');
+            setGameResult(null);
+            setWinningLine([]);
+            setOpponentLeft(false);
+            setRematchState('idle');
+            if (data.series) {
+                setSeries(data.series);
+            }
+            setGameMode('playing');
         });
 
         socket.on('game:error', (data) => {
@@ -268,6 +307,10 @@ const OnlineMultiplayer = () => {
             socket.off('game:ended');
             socket.off('game:error');
             socket.off('player:left');
+            socket.off('rematch:waiting');
+            socket.off('rematch:requested');
+            socket.off('rematch:declined');
+            socket.off('rematch:started');
         };
     }, [socket]);
 
@@ -340,11 +383,24 @@ const OnlineMultiplayer = () => {
         // (In a more complex app, we'd have a pendingMoves queue)
     };
 
+    const handleRequestRematch = () => {
+        if (!socket) return;
+        socket.emit('rematch:request');
+    };
+
+    const handleDeclineRematch = () => {
+        if (!socket) return;
+        socket.emit('rematch:decline');
+        setRematchState('idle');
+    };
+
     const handlePlayAgain = () => {
         if (socket) {
             socket.emit('room:leave');
         }
         setOpponentLeft(false);
+        setRematchState('idle');
+        setSeries({ totalMatches: 0, ties: 0, wins: {} });
         setGameMode('selection');
         setBoard(Array(9).fill(null));
         setMatchData(null);
@@ -535,6 +591,22 @@ const OnlineMultiplayer = () => {
                         </div>
                     </div>
 
+                    {series.totalMatches > 0 && (() => {
+                        const myWins = series.wins?.[user._id] || 0;
+                        const oppWins = Object.entries(series.wins || {}).reduce(
+                            (acc, [id, w]) => (id !== user._id ? acc + w : acc),
+                            0
+                        );
+                        return (
+                            <div className="series-scoreboard mono" aria-label="Series Scoreboard">
+                                <span>Played: {series.totalMatches}</span>
+                                <span className="series-win">You: {myWins}W</span>
+                                <span>Ties: {series.ties}</span>
+                                <span className="series-loss">{opponentName}: {oppWins}W</span>
+                            </div>
+                        );
+                    })()}
+
                     <GameBoard
                         board={board}
                         onCellClick={handleCellClick}
@@ -553,13 +625,33 @@ const OnlineMultiplayer = () => {
                     {gameResult && (
                         <div className="game-result">
                             <h2>{gameResult}</h2>
+
                             {opponentLeft && (
                                 <div className="opponent-left-banner" role="status">
                                     👋 <strong>{opponentName || 'Your opponent'}</strong> left the match. What&apos;s next?
                                 </div>
                             )}
+
+                            {!opponentLeft && rematchState === 'requested' && (
+                                <div className="rematch-banner mono" role="status">
+                                    ⏳ Waiting for {opponentName} to accept rematch...
+                                </div>
+                            )}
+
+                            {!opponentLeft && rematchState === 'incoming' && (
+                                <div className="rematch-banner rematch-incoming" role="alert">
+                                    🔄 <strong>{opponentName}</strong> wants a rematch! (Symbols swap)
+                                </div>
+                            )}
+
+                            {!opponentLeft && rematchState === 'declined' && (
+                                <div className="opponent-left-banner" role="status">
+                                    {opponentName} declined the rematch.
+                                </div>
+                            )}
+
                             <div className="post-match-actions">
-                                {opponentLeft ? (
+                                {opponentLeft || rematchState === 'declined' ? (
                                     <>
                                         <button onClick={handleFindNewMatch} className="btn-play-again">
                                             Find New Rival
@@ -571,11 +663,25 @@ const OnlineMultiplayer = () => {
                                             Pass &amp; Play
                                         </button>
                                     </>
-                                ) : (
-                                    <button onClick={handlePlayAgain} className="btn-play-again">
-                                        New Game
-                                    </button>
-                                )}
+                                ) : rematchState === 'incoming' ? (
+                                    <>
+                                        <button onClick={handleRequestRematch} className="btn-play-again">
+                                            Accept Rematch
+                                        </button>
+                                        <button onClick={handleDeclineRematch} className="btn-home">
+                                            Decline
+                                        </button>
+                                    </>
+                                ) : rematchState === 'idle' ? (
+                                    <>
+                                        <button onClick={handleRequestRematch} className="btn-play-again">
+                                            Rematch (Swap X/O)
+                                        </button>
+                                        <button onClick={handleFindNewMatch} className="btn-home">
+                                            New Rival
+                                        </button>
+                                    </>
+                                ) : null}
                                 <button onClick={handleBackToHome} className="btn-home">
                                     Home
                                 </button>

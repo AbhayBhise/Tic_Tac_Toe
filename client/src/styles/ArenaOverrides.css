@@ -563,3 +563,42 @@
   gap: 10px;
   margin-top: 12px;
 }
+
+.series-scoreboard {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 16px;
+  margin-bottom: 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.series-win {
+  color: var(--accent-win);
+}
+
+.series-loss {
+  color: var(--accent-o);
+}
+
+.rematch-banner {
+  margin: 14px 0 18px;
+  padding: 12px 16px;
+  background: var(--accent-x-dim);
+  border: 1px solid rgba(34, 211, 238, 0.45);
+  border-radius: var(--radius-sm);
+  color: var(--text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.rematch-incoming {
+  border-color: var(--accent-win);
+  background: var(--accent-win-dim);
+}

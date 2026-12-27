@@ -56,6 +56,10 @@ class SocketManager {
             // Leave room
             socket.on('room:leave', () => this.handleRoomLeave(socket));
 
+            // Rematch flow
+            socket.on('rematch:request', () => this.handleRematchRequest(socket));
+            socket.on('rematch:decline', () => this.handleRematchDecline(socket));
+
             // Disconnect
             socket.on('disconnect', () => this.handleDisconnect(socket));
         });
@@ -127,13 +131,25 @@ class SocketManager {
             // X always goes first on both client and server; seq tracks authoritative state
             this.activeRooms.set(roomCode, {
                 matchId: match._id,
+                roomCode,
+                status: 'playing',
                 players: {
                     [player1.userId]: { ...player1, symbol: player1Symbol },
                     [player2.userId]: { ...player2, symbol: player2Symbol }
                 },
                 currentTurn: 'X',
                 board: Array(9).fill(null),
-                seq: 0
+                seq: 0,
+                rematchVotes: new Set(),
+                cleanupTimer: null,
+                series: {
+                    totalMatches: 0,
+                    ties: 0,
+                    wins: {
+                        [player1.userId]: 0,
+                        [player2.userId]: 0
+                    }
+                }
             });
 
             // Join both players to room
@@ -209,13 +225,22 @@ class SocketManager {
             // Store room data
             this.activeRooms.set(roomCode, {
                 matchId: match._id,
+                roomCode,
+                status: 'waiting',
                 creator: { userId, username, socketId: socket.id },
                 players: {
                     [userId]: { userId, username, socketId: socket.id, symbol: 'X' }
                 },
                 currentTurn: 'X',
                 board: Array(9).fill(null),
-                seq: 0
+                seq: 0,
+                rematchVotes: new Set(),
+                cleanupTimer: null,
+                series: {
+                    totalMatches: 0,
+                    ties: 0,
+                    wins: { [userId]: 0 }
+                }
             });
 
             socket.join(roomCode);
@@ -258,6 +283,8 @@ class SocketManager {
 
             // Add second player
             room.players[userId] = { userId, username, socketId: socket.id, symbol: 'O' };
+            room.status = 'playing';
+            room.series.wins[userId] = 0;
 
             // Update match in database
             await Match.findByIdAndUpdate(room.matchId, {
@@ -338,23 +365,48 @@ class SocketManager {
                 return;
             }
 
+            // Validate game is active
+            if (room.status !== 'playing') {
+                return;
+            }
+
             // Update in-memory room state with monotonic seq and broadcast immediately
             room.board[position] = symbol;
             room.seq += 1;
             const gameResult = getGameResult(room.board);
 
             if (gameResult.status === 'completed') {
+                room.status = 'finished';
+                room.rematchVotes.clear();
+
+                // Update series scoreboard
+                const roomPlayers = Object.values(room.players);
+                room.series.totalMatches += 1;
+                if (gameResult.winner === 'tie') {
+                    room.series.ties += 1;
+                } else {
+                    const winnerPlayer = roomPlayers.find((p) => p.symbol === gameResult.winner);
+                    if (winnerPlayer) {
+                        room.series.wins[winnerPlayer.userId] = (room.series.wins[winnerPlayer.userId] || 0) + 1;
+                    }
+                }
+
                 this.io.to(roomCode).emit('game:ended', {
                     seq: room.seq,
                     board: room.board,
                     winner: gameResult.winner,
                     winningLine: gameResult.winningLine,
-                    position
+                    position,
+                    series: room.series
                 });
 
-                const roomPlayers = Object.values(room.players);
                 const matchId = room.matchId;
-                this.activeRooms.delete(roomCode);
+
+                // Keep room alive for 2 minutes to allow Rematch; auto-clean if idle
+                if (room.cleanupTimer) clearTimeout(room.cleanupTimer);
+                room.cleanupTimer = setTimeout(() => {
+                    this.activeRooms.delete(roomCode);
+                }, 120000);
 
                 await Match.updateOne(
                     { _id: matchId },
@@ -396,6 +448,91 @@ class SocketManager {
         }
     }
 
+    async handleRematchRequest(socket) {
+        try {
+            const { roomCode, userId } = socket.matchData || {};
+            if (!roomCode) return;
+
+            const room = this.activeRooms.get(roomCode);
+            if (!room || room.status !== 'finished') return;
+
+            room.rematchVotes.add(userId);
+
+            if (room.rematchVotes.size === 1) {
+                socket.emit('rematch:waiting');
+                socket.to(roomCode).emit('rematch:requested', {
+                    fromUsername: socket.user.username
+                });
+                return;
+            }
+
+            // Mutual acceptance: start next round with swapped X/O symbols
+            if (room.cleanupTimer) {
+                clearTimeout(room.cleanupTimer);
+                room.cleanupTimer = null;
+            }
+            room.rematchVotes.clear();
+
+            const playersList = Object.values(room.players);
+            playersList.forEach((p) => {
+                p.symbol = p.symbol === 'X' ? 'O' : 'X';
+                const playerSocket = this.io.sockets.sockets.get(p.socketId);
+                if (playerSocket?.matchData) {
+                    playerSocket.matchData.symbol = p.symbol;
+                }
+            });
+
+            const newMatch = await Match.create({
+                players: playersList.map((p) => ({
+                    userId: p.userId,
+                    username: p.username,
+                    symbol: p.symbol,
+                    isAI: false
+                })),
+                mode: 'online',
+                status: 'active',
+                roomCode,
+                startedAt: Date.now()
+            });
+
+            room.matchId = newMatch._id;
+            room.board = Array(9).fill(null);
+            room.currentTurn = 'X';
+            room.seq = 0;
+            room.status = 'playing';
+
+            playersList.forEach((p) => {
+                const playerSocket = this.io.sockets.sockets.get(p.socketId);
+                if (playerSocket) {
+                    playerSocket.emit('rematch:started', {
+                        matchId: newMatch._id,
+                        yourSymbol: p.symbol,
+                        currentTurn: 'X',
+                        board: room.board,
+                        seq: 0,
+                        series: room.series
+                    });
+                }
+            });
+        } catch (error) {
+            console.error('Error handling rematch:', error);
+            socket.emit('game:error', { message: 'Failed to start rematch' });
+        }
+    }
+
+    handleRematchDecline(socket) {
+        const { roomCode } = socket.matchData || {};
+        if (!roomCode) return;
+
+        const room = this.activeRooms.get(roomCode);
+        if (room) {
+            room.rematchVotes.clear();
+        }
+        socket.to(roomCode).emit('rematch:declined', {
+            username: socket.user.username
+        });
+    }
+
     handleRoomLeave(socket) {
         const { roomCode } = socket.matchData || {};
 
@@ -407,7 +544,10 @@ class SocketManager {
                 username: socket.user?.username || 'Opponent'
             });
 
-            // Clean up room if still active
+            const room = this.activeRooms.get(roomCode);
+            if (room?.cleanupTimer) {
+                clearTimeout(room.cleanupTimer);
+            }
             this.activeRooms.delete(roomCode);
 
             delete socket.matchData;
