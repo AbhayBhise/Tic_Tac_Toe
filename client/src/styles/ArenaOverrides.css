@@ -136,12 +136,14 @@
   font-weight: 700;
 }
 
-/* Primary Arcade Buttons */
+/* Primary Arcade Buttons (includes OnlineMultiplayer .btn-mode & .btn-join) */
 .btn-start,
 .btn-play-again,
 .btn-rematch,
 .btn-create-room,
 .btn-join-room,
+.btn-mode,
+.btn-join,
 .btn-purchase,
 .btn-select,
 .btn-save {
@@ -158,11 +160,25 @@
 .btn-rematch:hover:not(:disabled),
 .btn-create-room:hover:not(:disabled),
 .btn-join-room:hover:not(:disabled),
+.btn-mode:hover:not(:disabled),
+.btn-join:hover:not(:disabled),
 .btn-purchase:hover:not(:disabled),
 .btn-select:hover:not(:disabled),
 .btn-save:hover:not(:disabled) {
   filter: brightness(1.07);
   box-shadow: 0 0 20px rgba(34, 211, 238, 0.28) !important;
+}
+
+.room-code-input {
+  background: var(--bg-canvas) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  font-family: var(--font-mono) !important;
+  letter-spacing: 0.12em;
+}
+
+.room-code-input::placeholder {
+  color: var(--text-muted) !important;
 }
 
 .btn-change-settings,
@@ -224,63 +240,98 @@
   transition: color 0.2s ease, border-color 0.2s ease;
 }
 
-/* TV Show Theme Background & Show-Accurate Styling */
+/* TV Show Theme Backgrounds Across ALL Pages */
 [data-theme='star_wars'] .home-container,
 [data-theme='star_wars'] .single-player-container,
 [data-theme='star_wars'] .local-multiplayer-container,
-[data-theme='star_wars'] .online-multiplayer-container {
+[data-theme='star_wars'] .online-multiplayer-container,
+[data-theme='star_wars'] .profile-container,
+[data-theme='star_wars'] .theme-store-container {
   background:
-    linear-gradient(rgba(4, 7, 15, 0.72), rgba(4, 7, 15, 0.85)),
+    linear-gradient(rgba(4, 7, 15, 0.74), rgba(4, 7, 15, 0.88)),
     var(--theme-bg-image) center/cover fixed no-repeat !important;
 }
 
 [data-theme='stranger_things'] .home-container,
 [data-theme='stranger_things'] .single-player-container,
 [data-theme='stranger_things'] .local-multiplayer-container,
-[data-theme='stranger_things'] .online-multiplayer-container {
+[data-theme='stranger_things'] .online-multiplayer-container,
+[data-theme='stranger_things'] .profile-container,
+[data-theme='stranger_things'] .theme-store-container {
   background:
-    linear-gradient(rgba(14, 4, 8, 0.74), rgba(10, 3, 6, 0.88)),
+    repeating-linear-gradient(0deg, rgba(229, 9, 20, 0.03) 0px, transparent 2px, transparent 4px),
+    linear-gradient(rgba(12, 3, 6, 0.76), rgba(8, 2, 5, 0.90)),
     var(--theme-bg-image) center/cover fixed no-repeat !important;
 }
 
 [data-theme='harry_potter'] .home-container,
 [data-theme='harry_potter'] .single-player-container,
 [data-theme='harry_potter'] .local-multiplayer-container,
-[data-theme='harry_potter'] .online-multiplayer-container {
+[data-theme='harry_potter'] .online-multiplayer-container,
+[data-theme='harry_potter'] .profile-container,
+[data-theme='harry_potter'] .theme-store-container {
   background:
-    linear-gradient(rgba(6, 14, 18, 0.72), rgba(6, 14, 18, 0.84)),
+    linear-gradient(rgba(6, 14, 18, 0.74), rgba(6, 14, 18, 0.86)),
     var(--theme-bg-image) center/cover fixed no-repeat !important;
   cursor: var(--theme-cursor, auto);
 }
 
-/* Star Wars: Prisma display brand + Crawl Gold (#FFE81F) + Lightsaber borders */
+/* =========================================================
+   1. STAR WARS: Chamfered Sci-Fi HUD Geometry + Crawl Gold
+   ========================================================= */
 [data-theme='star_wars'] .brand-title,
 [data-theme='star_wars'] h1 {
   font-family: 'PrismaFont', var(--font-display) !important;
   color: #ffe81f !important;
-  letter-spacing: 0.04em;
-  text-shadow: 0 0 18px rgba(255, 232, 31, 0.35);
+  letter-spacing: 0.05em;
+  text-shadow: 0 0 18px rgba(255, 232, 31, 0.38);
 }
 
 [data-theme='star_wars'] .navbar {
-  border-bottom-color: rgba(255, 232, 31, 0.35);
+  border-bottom: 1px solid rgba(56, 189, 248, 0.45);
+}
+
+[data-theme='star_wars'] .mode-card,
+[data-theme='star_wars'] .setup-card,
+[data-theme='star_wars'] .game-result,
+[data-theme='star_wars'] .hero-stage,
+[data-theme='star_wars'] .profile-card,
+[data-theme='star_wars'] .theme-card,
+[data-theme='star_wars'] .matchmaking-content {
+  background: rgba(6, 14, 28, 0.88) !important;
+  border: 1px solid rgba(56, 189, 248, 0.5) !important;
+  border-radius: 0 !important;
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.14) !important;
 }
 
 [data-theme='star_wars'] .board-grid {
-  border-color: rgba(56, 189, 248, 0.45) !important;
-  box-shadow: 0 0 36px rgba(56, 189, 248, 0.18) !important;
+  border-color: rgba(56, 189, 248, 0.55) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.22), inset 0 0 20px rgba(56, 189, 248, 0.1) !important;
 }
 
 [data-theme='star_wars'] .btn-arena-primary,
 [data-theme='star_wars'] .theme-pill.active,
 [data-theme='star_wars'] .btn-start,
-[data-theme='star_wars'] .btn-play-again {
+[data-theme='star_wars'] .btn-play-again,
+[data-theme='star_wars'] .btn-mode,
+[data-theme='star_wars'] .btn-join,
+[data-theme='star_wars'] .btn-purchase,
+[data-theme='star_wars'] .btn-select {
   background: #ffe81f !important;
-  color: #080b10 !important;
-  border-bottom-color: #ca8a04 !important;
+  color: #050914 !important;
+  border: 1px solid #ffe81f !important;
+  border-bottom: 3px solid #ca8a04 !important;
+  border-radius: 0 !important;
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
 }
 
-/* Stranger Things: Benguiat typography + Hawkins Crimson Glow */
+/* =========================================================
+   2. STRANGER THINGS: 80s Retro Neon & Hawkins Crimson
+   ========================================================= */
 [data-theme='stranger_things'],
 [data-theme='stranger_things'] body {
   font-family: 'StrangerFont', var(--font-display);
@@ -289,7 +340,7 @@
 [data-theme='stranger_things'] .brand-title {
   font-family: 'PrismaFont', 'StrangerFont', var(--font-display) !important;
   color: #ffffff !important;
-  text-shadow: 0 0 16px rgba(229, 9, 20, 0.85);
+  text-shadow: 0 0 16px rgba(229, 9, 20, 0.9);
 }
 
 [data-theme='stranger_things'] h1,
@@ -302,29 +353,78 @@
 
 [data-theme='stranger_things'] h1 {
   color: #ff2e3b !important;
-  text-shadow: 0 0 22px rgba(229, 9, 20, 0.55);
+  text-shadow: 0 0 10px rgba(229, 9, 20, 0.8), 0 0 26px rgba(229, 9, 20, 0.55);
 }
 
 [data-theme='stranger_things'] .navbar {
-  border-bottom-color: rgba(229, 9, 20, 0.45);
+  border-bottom: 2px solid rgba(229, 9, 20, 0.6);
 }
 
-[data-theme='stranger_things'] .board-grid,
-[data-theme='stranger_things'] .hero-stage {
-  border-color: rgba(229, 9, 20, 0.45) !important;
-  box-shadow: 0 0 36px rgba(229, 9, 20, 0.16) !important;
+[data-theme='stranger_things'] .mode-card,
+[data-theme='stranger_things'] .setup-card,
+[data-theme='stranger_things'] .game-result,
+[data-theme='stranger_things'] .hero-stage,
+[data-theme='stranger_things'] .profile-card,
+[data-theme='stranger_things'] .theme-card,
+[data-theme='stranger_things'] .matchmaking-content {
+  background: rgba(10, 4, 7, 0.90) !important;
+  border: 2px solid rgba(229, 9, 20, 0.65) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 22px rgba(229, 9, 20, 0.22), inset 0 0 16px rgba(229, 9, 20, 0.14) !important;
 }
 
+[data-theme='stranger_things'] .board-grid {
+  border: 2px solid rgba(229, 9, 20, 0.75) !important;
+  border-radius: 4px !important;
+  box-shadow: 0 0 36px rgba(229, 9, 20, 0.28), inset 0 0 18px rgba(229, 9, 20, 0.16) !important;
+}
+
+[data-theme='stranger_things'] .room-code-input,
+[data-theme='stranger_things'] input {
+  background: #070305 !important;
+  border: 2px solid rgba(229, 9, 20, 0.6) !important;
+  color: #ffffff !important;
+  border-radius: 4px !important;
+}
+
+[data-theme='stranger_things'] .room-code-input:focus,
+[data-theme='stranger_things'] input:focus {
+  border-color: #ff2e3b !important;
+  box-shadow: 0 0 16px rgba(229, 9, 20, 0.5) !important;
+}
+
+/* 80s Hollow Neon Sign Buttons that flood with crimson glow on hover */
 [data-theme='stranger_things'] .btn-arena-primary,
 [data-theme='stranger_things'] .theme-pill.active,
 [data-theme='stranger_things'] .btn-start,
-[data-theme='stranger_things'] .btn-play-again {
-  background: #e50914 !important;
+[data-theme='stranger_things'] .btn-play-again,
+[data-theme='stranger_things'] .btn-mode,
+[data-theme='stranger_things'] .btn-join,
+[data-theme='stranger_things'] .btn-purchase,
+[data-theme='stranger_things'] .btn-select {
+  background: #0b0406 !important;
   color: #ffffff !important;
-  border-bottom-color: #991b1b !important;
+  border: 2px solid #e50914 !important;
+  border-radius: 4px !important;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.5), inset 0 0 8px rgba(229, 9, 20, 0.35) !important;
+  text-shadow: 0 0 8px rgba(255, 46, 59, 0.85);
 }
 
-/* Harry Potter: Hogwarts Gold + Elder Wand Cyan + Wand Cursor */
+[data-theme='stranger_things'] .btn-arena-primary:hover:not(:disabled),
+[data-theme='stranger_things'] .btn-start:hover:not(:disabled),
+[data-theme='stranger_things'] .btn-play-again:hover:not(:disabled),
+[data-theme='stranger_things'] .btn-mode:hover:not(:disabled),
+[data-theme='stranger_things'] .btn-join:hover:not(:disabled) {
+  background: #e50914 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 26px rgba(229, 9, 20, 0.85) !important;
+}
+
+/* =========================================================
+   3. HARRY POTTER: Double-Ruled Crest & Hogwarts Gold
+   ========================================================= */
 [data-theme='harry_potter'],
 [data-theme='harry_potter'] body {
   font-family: 'HarryPotterFont', var(--font-display);
@@ -337,6 +437,10 @@
 [data-theme='harry_potter'] .cell-value,
 [data-theme='harry_potter'] .mini-cell,
 [data-theme='harry_potter'] .btn-arena-primary,
+[data-theme='harry_potter'] .btn-mode,
+[data-theme='harry_potter'] .btn-join,
+[data-theme='harry_potter'] .btn-start,
+[data-theme='harry_potter'] .btn-play-again,
 [data-theme='harry_potter'] .theme-pill {
   font-family: 'HarryPotterFont', var(--font-display) !important;
   letter-spacing: 0.05em;
@@ -344,28 +448,48 @@
 
 [data-theme='harry_potter'] h1,
 [data-theme='harry_potter'] .brand-title,
-[data-theme='harry_potter'] .mode-card h3 {
+[data-theme='harry_potter'] .mode-card h3,
+[data-theme='harry_potter'] .mode-card h2 {
   color: #f5c542 !important;
-  text-shadow: 0 0 16px rgba(245, 197, 66, 0.35);
+  text-shadow: 0 0 16px rgba(245, 197, 66, 0.4);
 }
 
 [data-theme='harry_potter'] .navbar {
-  border-bottom-color: rgba(125, 211, 252, 0.35);
+  border-bottom: 2px solid rgba(245, 197, 66, 0.45);
 }
 
-[data-theme='harry_potter'] .board-grid,
-[data-theme='harry_potter'] .hero-stage {
-  border-color: rgba(125, 211, 252, 0.45) !important;
-  box-shadow: 0 0 36px rgba(125, 211, 252, 0.16) !important;
+[data-theme='harry_potter'] .mode-card,
+[data-theme='harry_potter'] .setup-card,
+[data-theme='harry_potter'] .game-result,
+[data-theme='harry_potter'] .hero-stage,
+[data-theme='harry_potter'] .profile-card,
+[data-theme='harry_potter'] .theme-card,
+[data-theme='harry_potter'] .matchmaking-content {
+  background: rgba(10, 20, 24, 0.90) !important;
+  border: 4px double rgba(245, 197, 66, 0.65) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 0 28px rgba(245, 197, 66, 0.1) !important;
+}
+
+[data-theme='harry_potter'] .board-grid {
+  border: 4px double rgba(125, 211, 252, 0.65) !important;
+  border-radius: 6px !important;
+  box-shadow: 0 0 36px rgba(125, 211, 252, 0.2) !important;
 }
 
 [data-theme='harry_potter'] .btn-arena-primary,
 [data-theme='harry_potter'] .theme-pill.active,
 [data-theme='harry_potter'] .btn-start,
-[data-theme='harry_potter'] .btn-play-again {
+[data-theme='harry_potter'] .btn-play-again,
+[data-theme='harry_potter'] .btn-mode,
+[data-theme='harry_potter'] .btn-join,
+[data-theme='harry_potter'] .btn-purchase,
+[data-theme='harry_potter'] .btn-select {
   background: #f5c542 !important;
   color: #0b1116 !important;
-  border-bottom-color: #a16207 !important;
+  border: 2px solid #fde68a !important;
+  border-bottom: 3px solid #a16207 !important;
+  border-radius: 4px !important;
 }
 
 /* Show Themes Quick Bar on Home */
