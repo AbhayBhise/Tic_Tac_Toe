@@ -57,8 +57,7 @@ const matchSchema = new mongoose.Schema({
     },
     roomCode: {
         type: String,
-        default: null,
-        sparse: true // Allows multiple null values
+        default: null
     },
     spectators: [{
         type: mongoose.Schema.Types.ObjectId,
@@ -82,8 +81,8 @@ const matchSchema = new mongoose.Schema({
 });
 
 // Index for faster queries
-matchSchema.index({ roomCode: 1 });
-matchSchema.index({ 'players.userId': 1 });
+matchSchema.index({ roomCode: 1 }, { sparse: true });
+matchSchema.index({ 'players.userId': 1, status: 1, completedAt: -1 });
 matchSchema.index({ status: 1 });
 matchSchema.index({ completedAt: -1 });
 

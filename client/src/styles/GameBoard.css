@@ -1,143 +1,219 @@
+/* Tactile Neo-Arcade Game Board */
 .game-board {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-    position: relative;
-    /* For overlay */
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
 }
 
 .board-grid {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-    background-color: rgba(255, 255, 255, 0.1);
-    padding: 10px;
-    border-radius: 15px;
-    backdrop-filter: blur(10px);
-    box-shadow: 0 8px 32px 0 rgba(31, 38, 135, 0.37);
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 12px;
+  padding: 16px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
 }
 
 .cell {
-    width: 100px;
-    height: 100px;
-    background-color: rgba(255, 255, 255, 0.9);
-    border-radius: 8px;
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    font-size: 3rem;
-    font-weight: bold;
-    cursor: pointer;
-    transition: all 0.3s ease;
-    user-select: none;
+  position: relative;
+  width: 112px;
+  height: 112px;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-subtle);
+  border-bottom: 4px solid #090c12;
+  border-radius: var(--radius-md);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.18s ease, background-color 0.18s ease, box-shadow 0.2s ease;
+  user-select: none;
+  outline: none;
 }
 
-.cell:hover:not(.filled):not(.disabled) {
-    background-color: #fff;
-    transform: scale(0.98);
-    box-shadow: inset 0 0 10px rgba(0, 0, 0, 0.1);
+.cell:hover:not(.filled):not(.disabled),
+.cell:focus-visible:not(.filled):not(.disabled) {
+  border-color: var(--border-strong);
+  transform: translateY(-2px);
 }
 
-.cell.x {
-    color: #FF5722;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+.cell:active:not(.filled):not(.disabled) {
+  transform: translateY(2px);
+  border-bottom-width: 1px;
 }
 
-.cell.o {
-    color: #2196F3;
-    text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+/* Ghost preview on hover */
+.cell.preview-x:hover:not(.filled):not(.disabled)::after {
+  content: attr(data-preview);
+  font-size: 52px;
+  font-weight: 700;
+  color: rgba(34, 211, 238, 0.25);
 }
 
-.cell.winning {
-    background-color: #4CAF50;
-    color: white;
-    animation: pulse 1.5s infinite;
+.cell.preview-o:hover:not(.filled):not(.disabled)::after {
+  content: attr(data-preview);
+  font-size: 52px;
+  font-weight: 700;
+  color: rgba(251, 113, 133, 0.25);
 }
 
-.cell.winning.x,
-.cell.winning.o {
-    color: white;
-    text-shadow: none;
-}
-
-@keyframes pulse {
-    0% {
-        transform: scale(1);
-    }
-
-    50% {
-        transform: scale(1.05);
-    }
-
-    100% {
-        transform: scale(1);
-    }
-}
-
-.turn-indicator {
-    font-size: 1.2rem;
-    color: white;
-    background-color: rgba(0, 0, 0, 0.5);
-    padding: 10px 20px;
-    border-radius: 20px;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-}
-
-.player-symbol {
-    font-weight: bold;
-    color: #FFC107;
-}
-
-/* Disabled State */
-.game-board.board-disabled {
-    opacity: 0.8;
+.cell.filled {
+  cursor: default;
+  border-bottom-width: 2px;
+  transform: translateY(1px);
 }
 
 .cell.disabled {
-    cursor: not-allowed;
-    background-color: rgba(220, 220, 220, 0.8);
+  cursor: not-allowed;
 }
 
-/* Loading Overlay */
+.cell-value {
+  font-size: 58px;
+  font-weight: 700;
+  line-height: 1;
+  animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes popIn {
+  0% {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.cell.x {
+  border-color: rgba(34, 211, 238, 0.35);
+}
+
+.cell.x .cell-value {
+  color: var(--accent-x);
+  text-shadow: 0 0 20px rgba(34, 211, 238, 0.45);
+}
+
+.cell.o {
+  border-color: rgba(251, 113, 133, 0.35);
+}
+
+.cell.o .cell-value {
+  color: var(--accent-o);
+  text-shadow: 0 0 20px rgba(251, 113, 133, 0.45);
+}
+
+.cell.winning {
+  background: var(--accent-win-dim);
+  border-color: var(--accent-win);
+  box-shadow: 0 0 24px rgba(16, 185, 129, 0.25);
+  animation: winPulse 0.7s ease-in-out infinite alternate;
+}
+
+@keyframes winPulse {
+  from {
+    transform: translateY(0) scale(1);
+  }
+  to {
+    transform: translateY(-2px) scale(1.03);
+  }
+}
+
+.turn-indicator {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+.turn-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.turn-x {
+  border-color: rgba(34, 211, 238, 0.45);
+  box-shadow: 0 0 18px rgba(34, 211, 238, 0.16);
+}
+
+.turn-x .turn-dot {
+  background: var(--accent-x);
+  box-shadow: 0 0 8px var(--accent-x);
+}
+
+.turn-x .player-symbol {
+  color: var(--accent-x);
+}
+
+.turn-o {
+  border-color: rgba(251, 113, 133, 0.45);
+  box-shadow: 0 0 18px rgba(251, 113, 133, 0.16);
+}
+
+.turn-o .turn-dot {
+  background: var(--accent-o);
+  box-shadow: 0 0 8px var(--accent-o);
+}
+
+.turn-o .player-symbol {
+  color: var(--accent-o);
+}
+
+.game-board.board-disabled .board-grid {
+  opacity: 0.75;
+}
+
 .board-loading-overlay {
-    position: absolute;
-    top: 0;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    background: rgba(0, 0, 0, 0.2);
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    border-radius: 15px;
-    z-index: 10;
-    pointer-events: none;
-    /* Let clicks pass through if needed, but visually indicates loading */
+  position: absolute;
+  inset: 0;
+  background: rgba(11, 14, 20, 0.45);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  border-radius: var(--radius-lg);
+  backdrop-filter: blur(2px);
+  z-index: 10;
 }
 
 .spinner-mini {
-    width: 30px;
-    height: 30px;
-    border: 3px solid rgba(255, 255, 255, 0.3);
-    border-radius: 50%;
-    border-top-color: white;
-    animation: spin 1s ease-in-out infinite;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--accent-x-dim);
+  border-top-color: var(--accent-x);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
 }
 
 @keyframes spin {
-    to {
-        transform: rotate(360deg);
-    }
+  to {
+    transform: rotate(360deg);
+  }
 }
 
-/* Responsive */
-@media (max-width: 480px) {
-    .cell {
-        width: 80px;
-        height: 80px;
-        font-size: 2.5rem;
-    }
+@media (max-width: 600px) {
+  .board-grid {
+    gap: 9px;
+    padding: 12px;
+  }
+
+  .cell {
+    width: 88px;
+    height: 88px;
+  }
+
+  .cell-value {
+    font-size: 46px;
+  }
 }

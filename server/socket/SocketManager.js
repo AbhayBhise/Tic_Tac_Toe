@@ -204,6 +204,11 @@ class SocketManager {
                 return;
             }
 
+            if (room.players[userId]) {
+                socket.emit('room:error', { message: 'You are already in this room' });
+                return;
+            }
+
             if (Object.keys(room.players).length >= 2) {
                 socket.emit('room:error', { message: 'Room is full' });
                 return;

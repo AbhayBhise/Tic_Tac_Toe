@@ -35,6 +35,18 @@ export const checkUsernameAvailability = async (username, signal) => {
     return response.data;
 };
 
+// Request password reset email
+export const forgotPassword = async (email) => {
+    const response = await apiClient.post('/api/auth/forgot-password', { email });
+    return response.data;
+};
+
+// Reset password with token
+export const resetPassword = async (token, password) => {
+    const response = await apiClient.post(`/api/auth/reset-password/${token}`, { password });
+    return response.data;
+};
+
 // Logout user
 export const logout = () => {
     localStorage.removeItem('token');

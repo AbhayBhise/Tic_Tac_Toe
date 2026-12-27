@@ -149,11 +149,36 @@ const checkUsernameValidation = [
     handleValidationErrors
 ];
 
+const forgotPasswordValidation = [
+    body('email')
+        .trim()
+        .isEmail()
+        .withMessage('Please provide a valid email address')
+        .normalizeEmail(),
+
+    handleValidationErrors
+];
+
+const resetPasswordValidation = [
+    param('token')
+        .isHexadecimal()
+        .isLength({ min: 64, max: 64 })
+        .withMessage('Invalid reset token'),
+
+    body('password')
+        .isLength({ min: 6 })
+        .withMessage('Password must be at least 6 characters long'),
+
+    handleValidationErrors
+];
+
 module.exports = {
     handleValidationErrors,
     registerValidation,
     loginValidation,
     checkUsernameValidation,
+    forgotPasswordValidation,
+    resetPasswordValidation,
     startSinglePlayerValidation,
     gameMoveValidation,
     localMultiplayerStartValidation,

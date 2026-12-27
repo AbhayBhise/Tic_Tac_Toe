@@ -8,11 +8,15 @@ export const startSinglePlayerGame = async (difficulty, playerSymbol) => {
     return response.data;
 };
 
-export const makeSinglePlayerMove = async (matchId, position) => {
-    const response = await apiClient.post('/api/game/single/move', {
-        matchId,
-        position
-    });
+export const makeSinglePlayerMove = async (matchId, position, aiPosition = null, aiFirstPosition = null) => {
+    const payload = { matchId, position };
+    if (aiPosition !== null && aiPosition !== undefined) {
+        payload.aiPosition = aiPosition;
+    }
+    if (aiFirstPosition !== null && aiFirstPosition !== undefined) {
+        payload.aiFirstPosition = aiFirstPosition;
+    }
+    const response = await apiClient.post('/api/game/single/move', payload);
     return response.data;
 };
 

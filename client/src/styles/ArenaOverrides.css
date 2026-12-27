@@ -1,0 +1,546 @@
+/* Tactile Neo-Arcade Unified Theme for Game, Profile, and Store Pages */
+
+.single-player-container,
+.local-multiplayer-container,
+.online-multiplayer-container,
+.profile-container,
+.theme-store-container {
+  min-height: 100vh;
+  background:
+    radial-gradient(circle at 15% 15%, rgba(34, 211, 238, 0.07), transparent 40%),
+    radial-gradient(circle at 85% 85%, rgba(251, 113, 133, 0.06), transparent 40%),
+    var(--bg-canvas);
+  color: var(--text-primary);
+  padding: 24px;
+}
+
+/* Headers & Back Buttons */
+.game-header h1,
+.profile-header h1,
+.store-header h1 {
+  color: var(--text-primary);
+  letter-spacing: -0.02em;
+}
+
+.btn-back {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  border-radius: var(--radius-sm);
+  padding: 9px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, transform 0.15s ease;
+}
+
+.btn-back:hover {
+  background: var(--bg-elevated);
+  border-color: var(--accent-x);
+  transform: translateX(-2px);
+}
+
+/* Elevated Slate Cards */
+.mode-card,
+.setup-card,
+.game-result,
+.player-card,
+.result-card,
+.mode-option-card,
+.lobby-card,
+.waiting-card,
+.room-card,
+.profile-card,
+.stats-section,
+.history-section,
+.theme-card,
+.match-item,
+.stat-card {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.45) !important;
+}
+
+.setup-card h2,
+.game-result h2,
+.mode-card h3,
+.mode-card h2,
+.mode-option-card h2,
+.lobby-card h2,
+.waiting-card h2,
+.profile-card h2,
+.stats-section h2,
+.history-section h2,
+.theme-card h3,
+.result-card h2,
+.player-name {
+  color: var(--text-primary) !important;
+}
+
+.setup-group label,
+.difficulty-desc,
+.symbol-note,
+.mode-card p,
+.mode-option-card p,
+.theme-description,
+.stat-label,
+.match-date,
+.match-moves,
+.waiting-card p {
+  color: var(--text-secondary) !important;
+}
+
+/* Inputs & Selects */
+.setup-card input,
+.lobby-card input,
+.profile-card input,
+.edit-form input {
+  background: var(--bg-canvas) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+  border-radius: var(--radius-sm);
+}
+
+.setup-card input:focus,
+.lobby-card input:focus,
+.profile-card input:focus,
+.edit-form input:focus {
+  border-color: var(--accent-x) !important;
+  box-shadow: 0 0 0 3px var(--accent-x-dim) !important;
+  outline: none;
+}
+
+/* Toggle & Filter Buttons */
+.difficulty-btn,
+.symbol-btn,
+.filter-btn {
+  background: var(--bg-canvas) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-secondary) !important;
+}
+
+.difficulty-btn:hover,
+.symbol-btn:hover,
+.filter-btn:hover {
+  border-color: var(--accent-x) !important;
+  color: var(--text-primary) !important;
+}
+
+.difficulty-btn.active,
+.symbol-btn.active,
+.filter-btn.active {
+  background: var(--accent-x) !important;
+  color: var(--bg-canvas) !important;
+  border-color: var(--accent-x) !important;
+  font-weight: 700;
+}
+
+/* Primary Arcade Buttons */
+.btn-start,
+.btn-play-again,
+.btn-rematch,
+.btn-create-room,
+.btn-join-room,
+.btn-purchase,
+.btn-select,
+.btn-save {
+  background: var(--accent-x) !important;
+  color: var(--bg-canvas) !important;
+  border: none !important;
+  border-bottom: 3px solid var(--accent-x-lip) !important;
+  font-weight: 700 !important;
+  border-radius: var(--radius-sm);
+}
+
+.btn-start:hover:not(:disabled),
+.btn-play-again:hover:not(:disabled),
+.btn-rematch:hover:not(:disabled),
+.btn-create-room:hover:not(:disabled),
+.btn-join-room:hover:not(:disabled),
+.btn-purchase:hover:not(:disabled),
+.btn-select:hover:not(:disabled),
+.btn-save:hover:not(:disabled) {
+  filter: brightness(1.07);
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.28) !important;
+}
+
+.btn-change-settings,
+.btn-cancel,
+.btn-leave,
+.btn-edit,
+.btn-home {
+  background: var(--bg-elevated) !important;
+  color: var(--text-primary) !important;
+  border: 1px solid var(--border-strong) !important;
+}
+
+.btn-change-settings:hover,
+.btn-cancel:hover,
+.btn-leave:hover,
+.btn-edit:hover {
+  border-color: var(--accent-o) !important;
+}
+
+/* Room Code & Mono Stats */
+.room-code-display,
+.code-value,
+.stat-value,
+.coin-amount {
+  font-family: var(--font-mono) !important;
+}
+
+.coin-display {
+  background: var(--bg-surface) !important;
+  border: 1px solid rgba(245, 158, 11, 0.35) !important;
+  color: var(--accent-gold) !important;
+}
+
+.player-card.active-turn {
+  border-color: var(--accent-x) !important;
+  box-shadow: 0 0 24px rgba(34, 211, 238, 0.18) !important;
+}
+
+.mode-badge {
+  color: var(--accent-x) !important;
+}
+
+.profile-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+
+.btn-logout-subtle {
+  padding: 8px 14px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 0.2s ease, border-color 0.2s ease;
+}
+
+/* TV Show Theme Background & Show-Accurate Styling */
+[data-theme='star_wars'] .home-container,
+[data-theme='star_wars'] .single-player-container,
+[data-theme='star_wars'] .local-multiplayer-container,
+[data-theme='star_wars'] .online-multiplayer-container {
+  background:
+    linear-gradient(rgba(4, 7, 15, 0.72), rgba(4, 7, 15, 0.85)),
+    var(--theme-bg-image) center/cover fixed no-repeat !important;
+}
+
+[data-theme='stranger_things'] .home-container,
+[data-theme='stranger_things'] .single-player-container,
+[data-theme='stranger_things'] .local-multiplayer-container,
+[data-theme='stranger_things'] .online-multiplayer-container {
+  background:
+    linear-gradient(rgba(14, 4, 8, 0.74), rgba(10, 3, 6, 0.88)),
+    var(--theme-bg-image) center/cover fixed no-repeat !important;
+}
+
+[data-theme='harry_potter'] .home-container,
+[data-theme='harry_potter'] .single-player-container,
+[data-theme='harry_potter'] .local-multiplayer-container,
+[data-theme='harry_potter'] .online-multiplayer-container {
+  background:
+    linear-gradient(rgba(6, 14, 18, 0.72), rgba(6, 14, 18, 0.84)),
+    var(--theme-bg-image) center/cover fixed no-repeat !important;
+  cursor: var(--theme-cursor, auto);
+}
+
+/* Star Wars: Prisma display brand + Crawl Gold (#FFE81F) + Lightsaber borders */
+[data-theme='star_wars'] .brand-title,
+[data-theme='star_wars'] h1 {
+  font-family: 'PrismaFont', var(--font-display) !important;
+  color: #ffe81f !important;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 18px rgba(255, 232, 31, 0.35);
+}
+
+[data-theme='star_wars'] .navbar {
+  border-bottom-color: rgba(255, 232, 31, 0.35);
+}
+
+[data-theme='star_wars'] .board-grid {
+  border-color: rgba(56, 189, 248, 0.45) !important;
+  box-shadow: 0 0 36px rgba(56, 189, 248, 0.18) !important;
+}
+
+[data-theme='star_wars'] .btn-arena-primary,
+[data-theme='star_wars'] .theme-pill.active,
+[data-theme='star_wars'] .btn-start,
+[data-theme='star_wars'] .btn-play-again {
+  background: #ffe81f !important;
+  color: #080b10 !important;
+  border-bottom-color: #ca8a04 !important;
+}
+
+/* Stranger Things: Benguiat typography + Hawkins Crimson Glow */
+[data-theme='stranger_things'],
+[data-theme='stranger_things'] body {
+  font-family: 'StrangerFont', var(--font-display);
+}
+
+[data-theme='stranger_things'] .brand-title {
+  font-family: 'PrismaFont', 'StrangerFont', var(--font-display) !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 16px rgba(229, 9, 20, 0.85);
+}
+
+[data-theme='stranger_things'] h1,
+[data-theme='stranger_things'] h2,
+[data-theme='stranger_things'] h3,
+[data-theme='stranger_things'] .cell-value,
+[data-theme='stranger_things'] .mini-cell {
+  font-family: 'StrangerFont', var(--font-display) !important;
+}
+
+[data-theme='stranger_things'] h1 {
+  color: #ff2e3b !important;
+  text-shadow: 0 0 22px rgba(229, 9, 20, 0.55);
+}
+
+[data-theme='stranger_things'] .navbar {
+  border-bottom-color: rgba(229, 9, 20, 0.45);
+}
+
+[data-theme='stranger_things'] .board-grid,
+[data-theme='stranger_things'] .hero-stage {
+  border-color: rgba(229, 9, 20, 0.45) !important;
+  box-shadow: 0 0 36px rgba(229, 9, 20, 0.16) !important;
+}
+
+[data-theme='stranger_things'] .btn-arena-primary,
+[data-theme='stranger_things'] .theme-pill.active,
+[data-theme='stranger_things'] .btn-start,
+[data-theme='stranger_things'] .btn-play-again {
+  background: #e50914 !important;
+  color: #ffffff !important;
+  border-bottom-color: #991b1b !important;
+}
+
+/* Harry Potter: Hogwarts Gold + Elder Wand Cyan + Wand Cursor */
+[data-theme='harry_potter'],
+[data-theme='harry_potter'] body {
+  font-family: 'HarryPotterFont', var(--font-display);
+}
+
+[data-theme='harry_potter'] h1,
+[data-theme='harry_potter'] h2,
+[data-theme='harry_potter'] h3,
+[data-theme='harry_potter'] .brand-title,
+[data-theme='harry_potter'] .cell-value,
+[data-theme='harry_potter'] .mini-cell,
+[data-theme='harry_potter'] .btn-arena-primary,
+[data-theme='harry_potter'] .theme-pill {
+  font-family: 'HarryPotterFont', var(--font-display) !important;
+  letter-spacing: 0.05em;
+}
+
+[data-theme='harry_potter'] h1,
+[data-theme='harry_potter'] .brand-title,
+[data-theme='harry_potter'] .mode-card h3 {
+  color: #f5c542 !important;
+  text-shadow: 0 0 16px rgba(245, 197, 66, 0.35);
+}
+
+[data-theme='harry_potter'] .navbar {
+  border-bottom-color: rgba(125, 211, 252, 0.35);
+}
+
+[data-theme='harry_potter'] .board-grid,
+[data-theme='harry_potter'] .hero-stage {
+  border-color: rgba(125, 211, 252, 0.45) !important;
+  box-shadow: 0 0 36px rgba(125, 211, 252, 0.16) !important;
+}
+
+[data-theme='harry_potter'] .btn-arena-primary,
+[data-theme='harry_potter'] .theme-pill.active,
+[data-theme='harry_potter'] .btn-start,
+[data-theme='harry_potter'] .btn-play-again {
+  background: #f5c542 !important;
+  color: #0b1116 !important;
+  border-bottom-color: #a16207 !important;
+}
+
+/* Show Themes Quick Bar on Home */
+.tv-theme-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 12px 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+
+.theme-bar-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--text-muted);
+}
+
+.theme-pills,
+.audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.theme-pill {
+  padding: 7px 13px;
+  background: var(--bg-canvas);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.2s ease, color 0.2s ease, background-color 0.2s ease;
+}
+
+.theme-pill:hover {
+  border-color: var(--accent-x);
+  color: var(--text-primary);
+}
+
+.theme-pill.active {
+  background: var(--accent-x);
+  color: var(--bg-canvas);
+  border-color: var(--accent-x);
+  font-weight: 700;
+}
+
+.result-gif {
+  width: 180px;
+  max-width: 100%;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  margin: 0 auto 14px;
+  display: block;
+}
+
+.btn-logout-subtle:hover {
+  color: var(--accent-o);
+  border-color: rgba(251, 113, 133, 0.5);
+}
+
+/* Background Matchmaking Pill & Live Match Found Banner */
+.bg-search-pill {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9000;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: 999px;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  font-size: 12px;
+  color: var(--text-primary);
+}
+
+.bg-search-cancel {
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  cursor: pointer;
+  font-size: 14px;
+  padding: 2px 4px;
+}
+
+.bg-search-cancel:hover {
+  color: var(--accent-o);
+}
+
+.bg-match-banner {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9500;
+  max-width: 360px;
+  padding: 18px;
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-win);
+  border-radius: var(--radius-md);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.65), 0 0 24px rgba(16, 185, 129, 0.25);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  animation: slideUp 0.28s ease-out;
+}
+
+.bg-match-badge {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--accent-win);
+}
+
+.bg-match-info p {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--text-primary);
+}
+
+.bg-match-actions {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+/* Matchmaking & Solo Fallback Card */
+.matchmaking-content {
+  background: var(--bg-surface) !important;
+  border: 1px solid var(--border-subtle) !important;
+  color: var(--text-primary) !important;
+}
+
+.matchmaking-content h2 {
+  color: var(--text-primary) !important;
+}
+
+.matchmaking-content p {
+  color: var(--text-secondary) !important;
+}
+
+.solo-fallback-card {
+  margin: 18px 0;
+  padding: 18px;
+  background: var(--bg-canvas);
+  border: 1px solid var(--accent-x);
+  border-radius: var(--radius-md);
+  text-align: left;
+  animation: slideUp 0.3s ease-out;
+}
+
+.solo-fallback-card h3 {
+  font-size: 17px;
+  color: var(--text-primary);
+  margin-bottom: 6px;
+}
+
+.solo-fallback-card p {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--text-secondary);
+  margin-bottom: 14px;
+}
+
+.solo-fallback-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}

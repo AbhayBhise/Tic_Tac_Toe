@@ -2,11 +2,12 @@ import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useToast } from '../contexts/ToastContext';
-import { getUserProfile, getMatchHistory } from '../services/userService';
+import { getUserProfile, getMatchHistory, updateUserProfile } from '../services/userService';
+import { ThemeLoader, ThemeSkeleton } from '../components/ThemeLoader';
 import '../styles/Profile.css';
 
 const Profile = () => {
-    const { user, updateUser } = useAuth();
+    const { user, updateUser, logout } = useAuth();
     const { error: showError, success: showSuccess } = useToast();
     const navigate = useNavigate();
 
@@ -72,6 +73,17 @@ const Profile = () => {
         setIsEditing(!isEditing);
     };
 
+    const handleLogout = () => {
+        const streak = profile?.stats?.winStreak ?? 0;
+        const coins = profile?.coins ?? 0;
+        const promptMsg = streak > 0
+            ? `You have a 🔥 ${streak}-win streak and ${coins} coins saved. Sign out?`
+            : `Your ${coins} coins and stats are saved. Sign out?`;
+        if (window.confirm(promptMsg)) {
+            logout();
+        }
+    };
+
     const handleInputChange = (e) => {
         const { name, value } = e.target;
         setEditData(prev => ({ ...prev, [name]: value }));
@@ -103,9 +115,9 @@ const Profile = () => {
 
     if (loading || !profile) {
         return (
-            <div className="profile-loading">
-                <div className="spinner"></div>
-                <p>Loading profile...</p>
+            <div className="profile-container">
+                <ThemeLoader />
+                <ThemeSkeleton variant="rows" count={3} />
             </div>
         );
     }
@@ -122,6 +134,9 @@ const Profile = () => {
                     ← Back to Home
                 </button>
                 <h1>Player Profile</h1>
+                <button onClick={handleLogout} className="btn-logout-subtle">
+                    Sign Out
+                </button>
             </div>
 
             <div className="profile-content">
@@ -239,10 +254,7 @@ const Profile = () => {
                     <h3>Match History</h3>
 
                     {matchesLoading ? (
-                        <div className="matches-loading">
-                            <div className="spinner-small"></div>
-                            <p>Loading matches...</p>
-                        </div>
+                        <ThemeSkeleton variant="rows" count={4} />
                     ) : matches.length === 0 ? (
                         <div className="no-matches">
                             <p>No matches played yet</p>

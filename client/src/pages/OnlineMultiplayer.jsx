@@ -1,19 +1,51 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
-import io from 'socket.io-client';
+import { useTheme } from '../contexts/ThemeContext';
+import { useSocket } from '../contexts/SocketContext';
 import GameBoard from '../components/GameBoard';
+import { ThemeLoader } from '../components/ThemeLoader';
 import '../styles/OnlineMultiplayer.css';
 
-const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
+const SOLO_FALLBACK_COPY = {
+    star_wars: {
+        title: 'The Galaxy Is Quiet, Padawan',
+        body: 'No live rivals detected in this sector yet. Train against the Droid AI in Solo Mode while our hyperdrive keeps scanning worldwide?',
+        cta: 'Train in Solo Mode →'
+    },
+    stranger_things: {
+        title: 'No Signal From Hawkins Yet',
+        body: 'No players are online right now. Battle the AI in Solo Mode while we keep scanning the Upside Down in the background?',
+        cta: 'Play Solo Mode →'
+    },
+    harry_potter: {
+        title: 'The Marauder’s Map Is Empty',
+        body: 'No wizards are available to duel right now. Practice in Solo Mode while we watch for an opponent worldwide?',
+        cta: 'Practice in Solo Mode →'
+    },
+    default: {
+        title: 'No Online Players Available Right Now',
+        body: 'Play Solo Mode against the AI while we keep searching worldwide for a live opponent in the background!',
+        cta: 'Play Solo Mode →'
+    }
+};
 
 const OnlineMultiplayer = () => {
     const { user } = useAuth();
+    const { activeThemeId } = useTheme();
+    const {
+        socket,
+        isConnected,
+        startBackgroundSearch,
+        stopBackgroundSearch,
+        pendingMatch,
+        consumePendingMatch
+    } = useSocket();
     const navigate = useNavigate();
 
-    const [socket, setSocket] = useState(null);
     const [gameMode, setGameMode] = useState('selection'); // selection, matchmaking, private-create, private-join, playing, finished
     const [matchmakingStatus, setMatchmakingStatus] = useState('idle'); // idle, searching, found
+    const [showSoloFallback, setShowSoloFallback] = useState(false);
     const [roomCode, setRoomCode] = useState('');
     const [inputRoomCode, setInputRoomCode] = useState('');
     const [matchData, setMatchData] = useState(null);
@@ -26,59 +58,60 @@ const OnlineMultiplayer = () => {
     const [error, setError] = useState('');
     const [countdown, setCountdown] = useState(null); // null, 3, 2, 1, 'GO!'
 
-    // Initialize socket
+    const startCountdown = () => {
+        setCountdown(3);
+        setTimeout(() => setCountdown(2), 1000);
+        setTimeout(() => setCountdown(1), 2000);
+        setTimeout(() => setCountdown('GO!'), 3000);
+        setTimeout(() => {
+            setCountdown(null);
+            setMatchmakingStatus('idle');
+            setGameMode('playing');
+        }, 4000);
+    };
+
+    // If a background match was found while in Solo mode, launch it immediately
     useEffect(() => {
-        const newSocket = io(SOCKET_URL, {
-            transports: ['websocket'],
-            reconnection: true,
-            reconnectionAttempts: 5,
-            reconnectionDelay: 1000
-        });
-
-        newSocket.on('connect', () => {
-            console.log('Connected to server', newSocket.id);
-            // If we were in a game, try to rejoin or reset state
-            if (gameMode === 'playing') {
-                // In a real app, we'd implement rejoin logic here
-                // For now, simpler to reset if we lost connection mid-game
-                setError('Connection restored. Please start a new game.');
-                setGameMode('selection');
+        if (pendingMatch && gameMode === 'selection') {
+            const match = consumePendingMatch();
+            if (match) {
+                setMatchmakingStatus('found');
+                setMatchData(match);
+                setMySymbol(match.yourSymbol);
+                setOpponentName(match.opponentName);
+                setBoard(Array(9).fill(null));
+                setCurrentTurn('X');
+                setGameResult(null);
+                setWinningLine([]);
+                setError('');
+                setTimeout(() => startCountdown(), 1200);
             }
-        });
+        }
+    }, [pendingMatch, gameMode, consumePendingMatch]);
 
-        newSocket.on('disconnect', (reason) => {
-            console.log('Disconnected from server:', reason);
-            if (gameMode === 'playing') {
-                setError('Connection lost. Trying to reconnect...');
-            }
-        });
-
-        newSocket.on('connect_error', (err) => {
-            console.log('Connection error:', err);
-            // Only show error if we're actively trying to play
-            if (gameMode !== 'selection') {
-                setError('Connection issues detected. Please check your internet.');
-            }
-        });
-
-        setSocket(newSocket);
-
-        return () => {
-            newSocket.disconnect();
-        };
-    }, []);
+    // Show theme-specific Solo fallback prompt after 8s of searching with no match
+    useEffect(() => {
+        if (gameMode !== 'matchmaking' || matchmakingStatus !== 'searching') {
+            setShowSoloFallback(false);
+            return;
+        }
+        const timer = setTimeout(() => {
+            setShowSoloFallback(true);
+        }, 8000);
+        return () => clearTimeout(timer);
+    }, [gameMode, matchmakingStatus]);
 
     // Socket event listeners
     useEffect(() => {
         if (!socket) return;
 
-        // Matchmaking events
-        socket.on('matchmaking:searching', () => {
+        const onSearching = () => {
             setMatchmakingStatus('searching');
             setError('');
-        });
+        };
 
-        socket.on('matchmaking:found', (data) => {
+        const onFound = (data) => {
+            setShowSoloFallback(false);
             setMatchmakingStatus('found');
             setMatchData(data);
             setMySymbol(data.yourSymbol);
@@ -89,51 +122,54 @@ const OnlineMultiplayer = () => {
             setWinningLine([]);
             setError('');
 
-            // Start countdown after 1 second of showing "Match Found!"
             setTimeout(() => {
                 startCountdown();
             }, 1500);
-        });
+        };
 
-        socket.on('matchmaking:left', () => {
+        const onLeft = () => {
             setMatchmakingStatus('idle');
-        });
+            setShowSoloFallback(false);
+        };
 
-        // Private room events
-        socket.on('room:created', (data) => {
+        const onRoomCreated = (data) => {
             setRoomCode(data.roomCode);
             setMatchData(data);
             setMySymbol(data.yourSymbol);
             setGameMode('private-create');
-        });
+        };
 
-        socket.on('room:opponent-joined', (data) => {
+        const onOpponentJoined = (data) => {
             setOpponentName(data.opponentName);
             setMatchmakingStatus('found');
-
-            // Start countdown after brief celebration
             setTimeout(() => {
                 startCountdown();
             }, 1500);
-        });
+        };
 
-        socket.on('room:joined', (data) => {
+        const onRoomJoined = (data) => {
             setMatchData(data);
             setMySymbol(data.yourSymbol);
             setOpponentName(data.opponentName);
             setRoomCode(data.roomCode);
             setMatchmakingStatus('found');
-
-            // Start countdown
             setTimeout(() => {
                 startCountdown();
             }, 1500);
-        });
+        };
 
-        socket.on('room:error', (data) => {
+        const onRoomError = (data) => {
             setError(data.message);
             setTimeout(() => setError(''), 3000);
-        });
+        };
+
+        socket.on('matchmaking:searching', onSearching);
+        socket.on('matchmaking:found', onFound);
+        socket.on('matchmaking:left', onLeft);
+        socket.on('room:created', onRoomCreated);
+        socket.on('room:opponent-joined', onOpponentJoined);
+        socket.on('room:joined', onRoomJoined);
+        socket.on('room:error', onRoomError);
 
         // Game events
         socket.on('game:start', (data) => {
@@ -164,13 +200,13 @@ const OnlineMultiplayer = () => {
         });
 
         return () => {
-            socket.off('matchmaking:searching');
-            socket.off('matchmaking:found');
-            socket.off('matchmaking:left');
-            socket.off('room:created');
-            socket.off('room:opponent-joined');
-            socket.off('room:joined');
-            socket.off('room:error');
+            socket.off('matchmaking:searching', onSearching);
+            socket.off('matchmaking:found', onFound);
+            socket.off('matchmaking:left', onLeft);
+            socket.off('room:created', onRoomCreated);
+            socket.off('room:opponent-joined', onOpponentJoined);
+            socket.off('room:joined', onRoomJoined);
+            socket.off('room:error', onRoomError);
             socket.off('game:start');
             socket.off('game:move-made');
             socket.off('game:ended');
@@ -180,7 +216,10 @@ const OnlineMultiplayer = () => {
     }, [socket]);
 
     const handleJoinMatchmaking = () => {
-        if (!socket || !user) return;
+        if (!socket || !isConnected || !user) {
+            setError('Connecting to game server... please try again in a moment.');
+            return;
+        }
         socket.emit('matchmaking:join', {
             userId: user._id,
             username: user.username
@@ -190,14 +229,22 @@ const OnlineMultiplayer = () => {
     };
 
     const handleLeaveMatchmaking = () => {
-        if (!socket) return;
-        socket.emit('matchmaking:leave');
+        stopBackgroundSearch();
+        setShowSoloFallback(false);
         setGameMode('selection');
         setMatchmakingStatus('idle');
     };
 
+    const handleSwitchToSoloInBg = () => {
+        startBackgroundSearch();
+        navigate('/single-player');
+    };
+
     const handleCreatePrivateRoom = () => {
-        if (!socket || !user) return;
+        if (!socket || !isConnected || !user) {
+            setError('Connecting to game server... please try again in a moment.');
+            return;
+        }
         socket.emit('room:create', {
             userId: user._id,
             username: user.username
@@ -205,7 +252,10 @@ const OnlineMultiplayer = () => {
     };
 
     const handleJoinPrivateRoom = () => {
-        if (!socket || !user || !inputRoomCode) return;
+        if (!socket || !isConnected || !user || !inputRoomCode) {
+            if (!isConnected) setError('Connecting to game server... please try again in a moment.');
+            return;
+        }
         socket.emit('room:join', {
             userId: user._id,
             username: user.username,
@@ -247,19 +297,6 @@ const OnlineMultiplayer = () => {
 
     const handleBackToHome = () => {
         navigate('/home');
-    };
-
-    const startCountdown = () => {
-        setCountdown(3);
-
-        setTimeout(() => setCountdown(2), 1000);
-        setTimeout(() => setCountdown(1), 2000);
-        setTimeout(() => setCountdown('GO!'), 3000);
-        setTimeout(() => {
-            setCountdown(null);
-            setMatchmakingStatus('idle'); // Reset to prevent showing match found panel
-            setGameMode('playing');
-        }, 4000);
     };
 
     const copyRoomCode = () => {
@@ -323,9 +360,25 @@ const OnlineMultiplayer = () => {
             {gameMode === 'matchmaking' && matchmakingStatus === 'searching' && (
                 <div className="matchmaking-panel">
                     <div className="matchmaking-content">
-                        <div className="spinner"></div>
+                        <ThemeLoader />
                         <h2>Finding an opponent...</h2>
-                        <p>Please wait while we match you with another player</p>
+                        <p>Searching worldwide for a live player</p>
+
+                        {showSoloFallback && (
+                            <div className="solo-fallback-card">
+                                <h3>{(SOLO_FALLBACK_COPY[activeThemeId] || SOLO_FALLBACK_COPY.default).title}</h3>
+                                <p>{(SOLO_FALLBACK_COPY[activeThemeId] || SOLO_FALLBACK_COPY.default).body}</p>
+                                <div className="solo-fallback-actions">
+                                    <button onClick={handleSwitchToSoloInBg} className="btn-arena-primary">
+                                        {(SOLO_FALLBACK_COPY[activeThemeId] || SOLO_FALLBACK_COPY.default).cta}
+                                    </button>
+                                    <button onClick={() => setShowSoloFallback(false)} className="btn-logout-subtle">
+                                        Keep Waiting
+                                    </button>
+                                </div>
+                            </div>
+                        )}
+
                         <button onClick={handleLeaveMatchmaking} className="btn-cancel">
                             Cancel
                         </button>

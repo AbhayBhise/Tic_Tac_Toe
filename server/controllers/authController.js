@@ -1,5 +1,7 @@
+const crypto = require('crypto');
 const User = require('../models/User');
 const jwt = require('jsonwebtoken');
+const sendEmail = require('../utils/sendEmail');
 
 // Generate JWT Token
 const generateToken = (id) => {
@@ -82,9 +84,8 @@ const login = async (req, res) => {
             });
         }
 
-        // Update last login
-        user.lastLogin = Date.now();
-        await user.save();
+        // Update last login without triggering full document save hooks
+        await User.updateOne({ _id: user._id }, { $set: { lastLogin: Date.now() } });
 
         res.status(200).json({
             success: true,
@@ -147,9 +148,106 @@ const checkUsername = async (req, res) => {
     }
 };
 
+// @desc    Request password reset link
+// @route   POST /api/auth/forgot-password
+// @access  Public
+const forgotPassword = async (req, res) => {
+    const genericMessage = 'If an account with that email exists, a password reset link has been sent.';
+
+    try {
+        const { email } = req.body;
+        const user = await User.findOne({ email });
+
+        if (!user) {
+            return res.status(200).json({
+                success: true,
+                message: genericMessage
+            });
+        }
+
+        const resetToken = user.getResetPasswordToken();
+        await user.save({ validateBeforeSave: false });
+
+        const clientBase = (process.env.FRONTEND_URL || process.env.CLIENT_URL || 'http://localhost:5173')
+            .split(',')[0]
+            .trim()
+            .replace(/\/+$/, '');
+        const resetUrl = `${clientBase}/reset-password/${resetToken}`;
+
+        try {
+            await sendEmail({
+                to: user.email,
+                subject: 'Tic-Tac-Toe Pro — Password Reset Request',
+                text: `You requested a password reset. Open this link within 15 minutes to set a new password:\n\n${resetUrl}\n\nIf you did not request this, please ignore this email.`,
+                html: `<p>You requested a password reset.</p><p><a href="${resetUrl}">Reset your password</a> (expires in 15 minutes).</p><p>If you did not request this, please ignore this email.</p>`
+            });
+
+            res.status(200).json({
+                success: true,
+                message: genericMessage
+            });
+        } catch (emailError) {
+            user.resetPasswordToken = undefined;
+            user.resetPasswordExpire = undefined;
+            await user.save({ validateBeforeSave: false });
+
+            return res.status(500).json({
+                success: false,
+                message: 'Email could not be sent. Please try again later.'
+            });
+        }
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
+// @desc    Reset password using token
+// @route   POST /api/auth/reset-password/:token
+// @access  Public
+const resetPassword = async (req, res) => {
+    try {
+        const hashedToken = crypto
+            .createHash('sha256')
+            .update(req.params.token)
+            .digest('hex');
+
+        const user = await User.findOne({
+            resetPasswordToken: hashedToken,
+            resetPasswordExpire: { $gt: Date.now() }
+        }).select('+resetPasswordToken +resetPasswordExpire');
+
+        if (!user) {
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid or expired password reset token'
+            });
+        }
+
+        user.password = req.body.password;
+        user.resetPasswordToken = undefined;
+        user.resetPasswordExpire = undefined;
+        await user.save();
+
+        res.status(200).json({
+            success: true,
+            message: 'Password reset successful. You can now log in.'
+        });
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            message: error.message
+        });
+    }
+};
+
 module.exports = {
     register,
     login,
     getMe,
-    checkUsername
+    checkUsername,
+    forgotPassword,
+    resetPassword
 };

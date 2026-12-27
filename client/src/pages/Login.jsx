@@ -85,6 +85,9 @@ const Login = () => {
                             disabled={isLoading}
                             required
                         />
+                        <div className="forgot-link-row">
+                            <Link to="/forgot-password">Forgot password?</Link>
+                        </div>
                     </div>
 
                     <button

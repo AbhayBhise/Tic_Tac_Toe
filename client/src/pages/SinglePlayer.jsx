@@ -1,13 +1,24 @@
-import { useState } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
+import { useTheme } from '../contexts/ThemeContext';
 import GameBoard from '../components/GameBoard';
 import { startSinglePlayerGame, makeSinglePlayerMove } from '../services/gameService';
 import { getGameStatus } from '../utils/gameUtils';
+import { getInstantAIMove } from '../utils/aiUtils';
 import '../styles/SinglePlayer.css';
 
 const SinglePlayer = () => {
-    const { error: showError } = useToast();
+    const [aiFirstMove, setAiFirstMove] = useState(null);
+    const { error: showError, info: showInfo } = useToast();
+    const { activeTheme, playMoveSound } = useTheme();
+    const aiTimerRef = useRef(null);
+
+    useEffect(() => {
+        return () => {
+            if (aiTimerRef.current) clearTimeout(aiTimerRef.current);
+        };
+    }, []);
     const [gameState, setGameState] = useState('setup'); // setup, playing, finished
     const [difficulty, setDifficulty] = useState('medium');
     const [playerSymbol, setPlayerSymbol] = useState('X');
@@ -32,37 +43,39 @@ const SinglePlayer = () => {
                 setGameState('playing');
                 setGameResult(null);
                 setWinningLine([]);
+                setAiFirstMove(null);
 
-                // If AI goes first
+                // If AI goes first (player chose O), AI plays X after a short beat
                 if (response.data.firstMove === 'ai') {
-                    // AI will make first move immediately
-                    setTimeout(() => {
-                        handleAIFirstMove(response.data.matchId);
-                    }, 500);
+                    setIsProcessing(true);
+                    aiTimerRef.current = setTimeout(() => {
+                        const firstPos = getInstantAIMove(Array(9).fill(null), 'X', difficulty);
+                        const openingBoard = Array(9).fill(null);
+                        openingBoard[firstPos] = 'X';
+                        setAiFirstMove(firstPos);
+                        setBoard(openingBoard);
+                        setCurrentPlayer('O');
+                        setIsProcessing(false);
+                        playMoveSound();
+                    }, 220);
                 }
             }
         } catch (error) {
             console.error('Error starting game:', error);
-            showError(error.message || 'Failed to start game. Please try again.');
+            if (!error.response) {
+                // Offline / server cold-start fallback: allow local Solo play
+                setMatchId('local-offline');
+                setBoard(Array(9).fill(null));
+                setCurrentPlayer('X');
+                setGameState('playing');
+                setGameResult(null);
+                setWinningLine([]);
+                showInfo?.('Server unreachable — playing in offline Solo mode.');
+            } else {
+                showError(error.message || 'Failed to start game. Please try again.');
+            }
         } finally {
             setIsProcessing(false);
-        }
-    };
-
-    const handleAIFirstMove = async (matchIdParam) => {
-        try {
-            // For AI first move, send position 4 (center) as a dummy - backend will ignore and make AI move
-            const response = await makeSinglePlayerMove(matchIdParam, 4);
-
-            if (response.success) {
-                const aiMove = response.data.aiMove;
-                const newBoard = [...board];
-                newBoard[aiMove] = 'O';
-                setBoard(newBoard);
-                setCurrentPlayer('X');
-            }
-        } catch (error) {
-            console.error('Error with AI first move:', error);
         }
     };
 
@@ -71,59 +84,56 @@ const SinglePlayer = () => {
             return;
         }
 
-        setIsProcessing(true);
+        const aiSymbol = playerSymbol === 'X' ? 'O' : 'X';
+        const boardAfterPlayer = [...board];
+        boardAfterPlayer[index] = playerSymbol;
+        setBoard(boardAfterPlayer);
 
-        try {
-            // Make player move
-            const newBoard = [...board];
-            newBoard[index] = playerSymbol;
-            setBoard(newBoard);
-
-            // Check if player won
-            const status = getGameStatus(newBoard);
-            if (status.isOver) {
-                setGameState('finished');
-                setGameResult(status.result);
-                setWinningLine(status.winningLine);
-                setIsProcessing(false);
-                return;
+        const statusAfterPlayer = getGameStatus(boardAfterPlayer);
+        if (statusAfterPlayer.isOver) {
+            setGameState('finished');
+            setGameResult(statusAfterPlayer.result);
+            setWinningLine(statusAfterPlayer.winningLine);
+            if (matchId && matchId !== 'local-offline') {
+                makeSinglePlayerMove(matchId, index).catch((err) => {
+                    console.error('Error syncing final player move:', err);
+                });
             }
-
-            // Send move to backend (will get AI response)
-            const response = await makeSinglePlayerMove(matchId, index);
-
-            if (response.success) {
-                if (response.data.gameOver) {
-                    // Game ended
-                    setGameState('finished');
-                    setGameResult(response.data.winner === 'tie' ? "It's a Tie!" : `${response.data.winner} Wins!`);
-                    setWinningLine(response.data.winningLine || []);
-                } else {
-                    // AI made a move
-                    const aiMove = response.data.aiMove;
-                    const boardAfterAI = [...newBoard];
-                    boardAfterAI[aiMove] = playerSymbol === 'X' ? 'O' : 'X';
-                    setBoard(boardAfterAI);
-
-                    // Check if AI won
-                    const statusAfterAI = getGameStatus(boardAfterAI);
-                    if (statusAfterAI.isOver) {
-                        setGameState('finished');
-                        setGameResult(statusAfterAI.result);
-                        setWinningLine(statusAfterAI.winningLine);
-                    }
-                }
-            }
-        } catch (error) {
-            console.error('Error making move:', error);
-            showError(error.message || 'Failed to make move. Please try again.');
-            // Revert the move
-            const revertBoard = [...board];
-            revertBoard[index] = null;
-            setBoard(revertBoard);
-        } finally {
-            setIsProcessing(false);
+            return;
         }
+
+        // Compute AI move locally in <1ms, then render after a brief 200ms tactile beat
+        const aiMove = getInstantAIMove(boardAfterPlayer, aiSymbol, difficulty);
+        setIsProcessing(true);
+        setCurrentPlayer(aiSymbol);
+
+        const firstAiPos = board.filter(Boolean).length === 1 && playerSymbol === 'O' ? aiFirstMove : null;
+
+        if (matchId && matchId !== 'local-offline') {
+            makeSinglePlayerMove(matchId, index, aiMove, firstAiPos).catch((error) => {
+                console.error('Error syncing move:', error);
+            });
+        }
+
+        aiTimerRef.current = setTimeout(() => {
+            const boardAfterAI = [...boardAfterPlayer];
+            if (aiMove !== null && aiMove !== undefined) {
+                boardAfterAI[aiMove] = aiSymbol;
+                playMoveSound();
+            }
+
+            setBoard(boardAfterAI);
+            setIsProcessing(false);
+
+            const statusAfterAI = getGameStatus(boardAfterAI);
+            if (statusAfterAI.isOver) {
+                setGameState('finished');
+                setGameResult(statusAfterAI.result);
+                setWinningLine(statusAfterAI.winningLine);
+            } else {
+                setCurrentPlayer(playerSymbol);
+            }
+        }, 200);
     };
 
     const handlePlayAgain = () => {
@@ -228,6 +238,14 @@ const SinglePlayer = () => {
 
                     {gameResult && (
                         <div className="game-result">
+                            <img
+                                className="result-gif"
+                                src={gameResult.includes('Tie') ? activeTheme.tieGif : activeTheme.winGif}
+                                alt={gameResult}
+                                onError={(e) => {
+                                    e.currentTarget.style.display = 'none';
+                                }}
+                            />
                             <h2>{gameResult}</h2>
                             <div className="result-actions">
                                 <button onClick={handlePlayAgain} className="btn-play-again">

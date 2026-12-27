@@ -16,6 +16,60 @@ const themes = [
         }
     },
     {
+        id: 'star_wars',
+        name: 'Star Wars',
+        description: 'Galactic duel with lightsaber SFX & Yoda victory',
+        category: 'tv-shows',
+        price: 0,
+        rarity: 'free',
+        assets: {
+            background: '/themes/SWbackground.jpg',
+            primaryColor: '#ffe81f',
+            secondaryColor: '#ef4444',
+            accentColor: '#38bdf8',
+            sounds: {
+                move: '/themes/lightsaber-sound.mp3',
+                background: '/themes/SW.mp3'
+            }
+        }
+    },
+    {
+        id: 'stranger_things',
+        name: 'Stranger Things',
+        description: 'Upside Down neon red vibes & Hawkins synth',
+        category: 'tv-shows',
+        price: 0,
+        rarity: 'free',
+        assets: {
+            background: '/themes/STbackground.jpg',
+            primaryColor: '#e50914',
+            secondaryColor: '#111827',
+            accentColor: '#f87171',
+            sounds: {
+                move: '/themes/can.mp3',
+                background: '/themes/Stranger Things.mp3'
+            }
+        }
+    },
+    {
+        id: 'harry_potter',
+        name: 'Harry Potter',
+        description: 'Wizarding World with Lumos SFX & Hogwarts theme',
+        category: 'tv-shows',
+        price: 0,
+        rarity: 'free',
+        assets: {
+            background: '/themes/HPbackground.jpg',
+            primaryColor: '#d4af37',
+            secondaryColor: '#7f1d1d',
+            accentColor: '#fde68a',
+            sounds: {
+                move: '/themes/Lumos.mp3',
+                background: '/themes/HPTheme.mp3'
+            }
+        }
+    },
+    {
         id: 'ocean_breeze',
         name: 'Ocean Breeze',
         description: 'Cool blue waves crashing on shore',

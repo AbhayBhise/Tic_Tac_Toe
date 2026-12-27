@@ -6,21 +6,21 @@ const User = require('../models/User');
 // @access  Public
 const getThemes = async (req, res) => {
     try {
-        const themes = await Theme.find().sort({ price: 1, name: 1 });
+        const themes = await Theme.find().sort({ price: 1, name: 1 }).lean();
 
-        // If user is logged in, add ownership info
+        // If user is logged in, add ownership info from req.user (already loaded by protect)
         if (req.user) {
-            const user = await User.findById(req.user._id);
+            const ownedThemes = req.user.ownedThemes || [];
             const themesWithOwnership = themes.map(theme => ({
-                ...theme.toObject(),
-                owned: user.ownedThemes.includes(theme.id),
-                selected: user.selectedTheme === theme.id
+                ...theme,
+                owned: theme.price === 0 || ownedThemes.includes(theme.id),
+                selected: req.user.selectedTheme === theme.id
             }));
 
             return res.status(200).json({
                 success: true,
                 data: themesWithOwnership,
-                userCoins: user.coins
+                userCoins: req.user.coins || 0
             });
         }
 
@@ -43,7 +43,7 @@ const purchaseTheme = async (req, res) => {
     try {
         const { themeId } = req.params;
 
-        const theme = await Theme.findOne({ id: themeId });
+        const theme = await Theme.findOne({ id: themeId }).lean();
         if (!theme) {
             return res.status(404).json({
                 success: false,
@@ -51,37 +51,42 @@ const purchaseTheme = async (req, res) => {
             });
         }
 
-        const user = await User.findById(req.user._id);
+        // Atomic conditional update prevents double-spend race conditions
+        const updatedUser = await User.findOneAndUpdate(
+            {
+                _id: req.user._id,
+                coins: { $gte: theme.price },
+                ownedThemes: { $ne: themeId }
+            },
+            {
+                $inc: { coins: -theme.price },
+                $addToSet: { ownedThemes: themeId }
+            },
+            { new: true }
+        ).select('coins ownedThemes');
 
-        // Check if already owned
-        if (user.ownedThemes.includes(themeId)) {
+        if (!updatedUser) {
+            const currentUser = await User.findById(req.user._id).select('coins ownedThemes').lean();
+            if (currentUser?.ownedThemes.includes(themeId)) {
+                return res.status(400).json({
+                    success: false,
+                    message: 'You already own this theme'
+                });
+            }
             return res.status(400).json({
                 success: false,
-                message: 'You already own this theme'
-            });
-        }
-
-        // Check if user has enough coins
-        if (user.coins < theme.price) {
-            return res.status(400).json({
-                success: false,
-                message: `Insufficient coins. You need ${theme.price} coins but have ${user.coins}`,
+                message: `Insufficient coins. You need ${theme.price} coins but have ${currentUser?.coins ?? 0}`,
                 required: theme.price,
-                current: user.coins
+                current: currentUser?.coins ?? 0
             });
         }
-
-        // Deduct coins and add theme
-        user.coins -= theme.price;
-        user.ownedThemes.push(themeId);
-        await user.save();
 
         res.status(200).json({
             success: true,
             message: `Successfully purchased ${theme.name}!`,
             data: {
-                theme: theme.toObject(),
-                remainingCoins: user.coins
+                theme,
+                remainingCoins: updatedUser.coins
             }
         });
     } catch (error) {
@@ -98,26 +103,28 @@ const purchaseTheme = async (req, res) => {
 const selectTheme = async (req, res) => {
     try {
         const { themeId } = req.params;
+        const theme = await Theme.findOne({ id: themeId }).lean();
 
-        const user = await User.findById(req.user._id);
+        if (!theme) {
+            return res.status(404).json({
+                success: false,
+                message: 'Theme not found'
+            });
+        }
 
-        // Check if user owns the theme
-        if (!user.ownedThemes.includes(themeId)) {
+        // Check ownership from req.user (free themes are always accessible)
+        if (theme.price > 0 && !req.user.ownedThemes?.includes(themeId)) {
             return res.status(403).json({
                 success: false,
                 message: 'You do not own this theme'
             });
         }
 
-        // Update selected theme
-        user.selectedTheme = themeId;
-        await user.save();
-
-        const theme = await Theme.findOne({ id: themeId });
+        await User.updateOne({ _id: req.user._id }, { $set: { selectedTheme: themeId } });
 
         res.status(200).json({
             success: true,
-            message: `Theme changed to ${theme.name}`,
+            message: `Theme changed to ${theme?.name || themeId}`,
             data: {
                 selectedTheme: themeId
             }

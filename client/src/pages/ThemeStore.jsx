@@ -1,12 +1,15 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
+import { useTheme, THEME_CONFIGS } from '../contexts/ThemeContext';
+import { ThemeLoader, ThemeSkeleton } from '../components/ThemeLoader';
 import { getThemes, purchaseTheme, selectTheme } from '../services/themeService';
 import '../styles/ThemeStore.css';
 
 const ThemeStore = () => {
     const navigate = useNavigate();
     const { success: showSuccess, error: showError } = useToast();
+    const { applyTheme } = useTheme();
     const [themes, setThemes] = useState([]);
     const [userCoins, setUserCoins] = useState(0);
     const [loading, setLoading] = useState(true);
@@ -24,8 +27,23 @@ const ThemeStore = () => {
             setUserCoins(response.userCoins || 0);
         } catch (error) {
             console.error('Theme fetch error:', error);
-            console.error('Error response:', error.response);
-            showError(error.response?.data?.message || 'Failed to load themes');
+            // Fallback to built-in show themes when backend is unavailable
+            const fallbackThemes = Object.values(THEME_CONFIGS).map((t) => ({
+                id: t.id,
+                name: t.name,
+                description: `${t.name} show theme`,
+                price: 0,
+                rarity: 'free',
+                owned: true,
+                selected: false,
+                assets: {
+                    background: t.backgroundImage
+                        ? `url("${t.backgroundImage}") center/cover`
+                        : 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)'
+                }
+            }));
+            setThemes(fallbackThemes);
+            showError(error.response?.data?.message || 'Using offline theme catalog');
         } finally {
             setLoading(false);
         }
@@ -53,6 +71,7 @@ const ThemeStore = () => {
         setProcessing(themeId);
         try {
             const response = await selectTheme(themeId);
+            await applyTheme(themeId);
             showSuccess(response.message);
 
             // Update selected theme in list
@@ -84,7 +103,8 @@ const ThemeStore = () => {
     if (loading) {
         return (
             <div className="theme-store-container">
-                <div className="loading">Loading themes...</div>
+                <ThemeLoader />
+                <ThemeSkeleton variant="cards" count={6} />
             </div>
         );
     }

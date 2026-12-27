@@ -56,7 +56,7 @@ const startGame = async (req, res) => {
 // @access  Private
 const makeMove = async (req, res) => {
     try {
-        const { matchId, position } = req.body;
+        const { matchId, position, aiPosition, aiFirstPosition } = req.body;
 
         const match = await Match.findById(matchId);
 
@@ -77,6 +77,22 @@ const makeMove = async (req, res) => {
         // Determine current player symbol
         const playerSymbol = match.players[0].symbol;
         const aiSymbol = match.players[1].symbol;
+
+        // If AI went first (human chose 'O') and this is the opening exchange, record AI's opening 'X' move first
+        if (
+            match.moves.length === 0 &&
+            playerSymbol === 'O' &&
+            Number.isInteger(aiFirstPosition) &&
+            aiFirstPosition >= 0 &&
+            aiFirstPosition <= 8 &&
+            aiFirstPosition !== position
+        ) {
+            match.moves.push({
+                position: aiFirstPosition,
+                symbol: aiSymbol
+            });
+        }
+
         const currentSymbol = match.moves.length % 2 === 0 ? 'X' : 'O';
 
         // Add player move
@@ -90,15 +106,15 @@ const makeMove = async (req, res) => {
         let gameResult = getGameResult(board);
 
         if (gameResult.status === 'completed') {
-            // Game over
             match.status = 'completed';
             match.result.winner = gameResult.winner;
             match.result.winningLine = gameResult.winningLine;
             match.completedAt = Date.now();
-            await match.save();
 
-            // Update user stats
-            await updateUserStats(req.user._id, gameResult.winner, playerSymbol);
+            await Promise.all([
+                match.save(),
+                updateUserStats(req.user._id, gameResult.winner, playerSymbol)
+            ]);
 
             return res.status(200).json({
                 success: true,
@@ -111,8 +127,16 @@ const makeMove = async (req, res) => {
             });
         }
 
-        // AI's turn
-        const aiMove = getAIMove(match.moves, aiSymbol, match.players[1].aiDifficulty);
+        // Use client-computed AI move if valid and cell is empty, otherwise compute server-side
+        const isValidClientAIMove =
+            Number.isInteger(aiPosition) &&
+            aiPosition >= 0 &&
+            aiPosition <= 8 &&
+            board[aiPosition] === null;
+
+        const aiMove = isValidClientAIMove
+            ? aiPosition
+            : getAIMove(match.moves, aiSymbol, match.players[1].aiDifficulty);
 
         match.moves.push({
             position: aiMove,
@@ -128,10 +152,11 @@ const makeMove = async (req, res) => {
             match.result.winner = gameResult.winner;
             match.result.winningLine = gameResult.winningLine;
             match.completedAt = Date.now();
-            await match.save();
 
-            // Update user stats
-            await updateUserStats(req.user._id, gameResult.winner, playerSymbol);
+            await Promise.all([
+                match.save(),
+                updateUserStats(req.user._id, gameResult.winner, playerSymbol)
+            ]);
 
             return res.status(200).json({
                 success: true,
@@ -163,30 +188,49 @@ const makeMove = async (req, res) => {
     }
 };
 
-// Helper function to update user stats
+// Atomic stats update (single DB operation, no read-modify-write race)
 const updateUserStats = async (userId, winner, playerSymbol) => {
-    const user = await User.findById(userId);
-
-    if (!user) return;
-
-    user.stats.gamesPlayed += 1;
-
     if (winner === 'tie') {
-        user.stats.ties += 1;
-        user.stats.winStreak = 0;
-    } else if (winner === playerSymbol) {
-        user.stats.wins += 1;
-        user.stats.winStreak += 1;
-        user.coins += 50; // Award 50 coins for winning
-        if (user.stats.winStreak > user.stats.bestStreak) {
-            user.stats.bestStreak = user.stats.winStreak;
-        }
-    } else {
-        user.stats.losses += 1;
-        user.stats.winStreak = 0;
+        await User.updateOne(
+            { _id: userId },
+            {
+                $inc: { 'stats.gamesPlayed': 1, 'stats.ties': 1 },
+                $set: { 'stats.winStreak': 0 }
+            }
+        );
+        return;
     }
 
-    await user.save();
+    if (winner === playerSymbol) {
+        const updated = await User.findOneAndUpdate(
+            { _id: userId },
+            {
+                $inc: {
+                    'stats.gamesPlayed': 1,
+                    'stats.wins': 1,
+                    'stats.winStreak': 1,
+                    coins: 50
+                }
+            },
+            { new: true }
+        ).select('stats.winStreak stats.bestStreak').lean();
+
+        if (updated && updated.stats.winStreak > updated.stats.bestStreak) {
+            await User.updateOne(
+                { _id: userId },
+                { $set: { 'stats.bestStreak': updated.stats.winStreak } }
+            );
+        }
+        return;
+    }
+
+    await User.updateOne(
+        { _id: userId },
+        {
+            $inc: { 'stats.gamesPlayed': 1, 'stats.losses': 1 },
+            $set: { 'stats.winStreak': 0 }
+        }
+    );
 };
 
 module.exports = {

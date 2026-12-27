@@ -1,4 +1,4 @@
-/* Toast Notification Styles */
+/* Toast Notification Styles — Tactile Neo-Arcade */
 .toast-container {
     position: fixed;
     top: 20px;
@@ -14,35 +14,35 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 16px 20px;
-    background: white;
-    border-radius: 12px;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    padding: 14px 18px;
+    background: var(--bg-surface);
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
     cursor: pointer;
-    animation: slideIn 0.3s ease-out;
-    transition: all 0.3s ease;
+    animation: slideIn 0.28s ease-out;
+    transition: transform 0.2s ease, border-color 0.2s ease;
     border-left: 4px solid;
 }
 
 .toast:hover {
-    transform: translateX(-5px);
-    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.2);
+    transform: translateX(-4px);
 }
 
 .toast-success {
-    border-left-color: #4caf50;
+    border-left-color: var(--accent-win);
 }
 
 .toast-error {
-    border-left-color: #f44336;
+    border-left-color: var(--accent-o);
 }
 
 .toast-warning {
-    border-left-color: #ff9800;
+    border-left-color: var(--accent-gold);
 }
 
 .toast-info {
-    border-left-color: #2196f3;
+    border-left-color: var(--accent-x);
 }
 
 .toast-icon {
@@ -53,32 +53,29 @@
     justify-content: center;
     border-radius: 50%;
     font-weight: 700;
-    font-size: 16px;
+    font-size: 14px;
+    color: var(--bg-canvas);
 }
 
 .toast-success .toast-icon {
-    background: #4caf50;
-    color: white;
+    background: var(--accent-win);
 }
 
 .toast-error .toast-icon {
-    background: #f44336;
-    color: white;
+    background: var(--accent-o);
 }
 
 .toast-warning .toast-icon {
-    background: #ff9800;
-    color: white;
+    background: var(--accent-gold);
 }
 
 .toast-info .toast-icon {
-    background: #2196f3;
-    color: white;
+    background: var(--accent-x);
 }
 
 .toast-message {
     flex: 1;
-    color: #333;
+    color: var(--text-primary);
     font-size: 14px;
     font-weight: 500;
     line-height: 1.4;
@@ -92,8 +89,8 @@
     justify-content: center;
     background: none;
     border: none;
-    color: #999;
-    font-size: 24px;
+    color: var(--text-muted);
+    font-size: 20px;
     line-height: 1;
     cursor: pointer;
     transition: color 0.2s ease;
@@ -101,7 +98,7 @@
 }
 
 .toast-close:hover {
-    color: #333;
+    color: var(--text-primary);
 }
 
 @keyframes slideIn {
@@ -109,18 +106,16 @@
         opacity: 0;
         transform: translateX(100%);
     }
-
     to {
         opacity: 1;
         transform: translateX(0);
     }
 }
 
-/* Responsive */
 @media (max-width: 600px) {
     .toast-container {
-        left: 20px;
-        right: 20px;
+        left: 16px;
+        right: 16px;
         max-width: none;
     }
 }

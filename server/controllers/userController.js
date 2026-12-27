@@ -6,9 +6,7 @@ const Match = require('../models/Match');
 // @access  Private
 const getProfile = async (req, res) => {
     try {
-        const user = await User.findById(req.user._id).select('-password');
-
-        if (!user) {
+        if (!req.user) {
             return res.status(404).json({
                 success: false,
                 message: 'User not found'
@@ -17,7 +15,7 @@ const getProfile = async (req, res) => {
 
         res.status(200).json({
             success: true,
-            data: user
+            data: req.user
         });
     } catch (error) {
         console.error('Error fetching profile:', error);
@@ -46,7 +44,7 @@ const updateProfile = async (req, res) => {
 
         // Check if username is already taken (if changed)
         if (username && username !== user.username) {
-            const existingUser = await User.findOne({ username });
+            const existingUser = await User.exists({ username });
             if (existingUser) {
                 return res.status(400).json({
                     success: false,
@@ -88,23 +86,24 @@ const updateProfile = async (req, res) => {
 // @access  Private
 const getMatchHistory = async (req, res) => {
     try {
-        const page = parseInt(req.query.page) || 1;
-        const limit = parseInt(req.query.limit) || 10;
+        const page = Math.max(parseInt(req.query.page) || 1, 1);
+        const limit = Math.min(Math.max(parseInt(req.query.limit) || 10, 1), 50);
         const skip = (page - 1) * limit;
 
-        const matches = await Match.find({
+        const filter = {
             'players.userId': req.user._id,
             status: 'completed'
-        })
-            .sort({ completedAt: -1 })
-            .skip(skip)
-            .limit(limit)
-            .select('players mode result completedAt moves');
+        };
 
-        const total = await Match.countDocuments({
-            'players.userId': req.user._id,
-            status: 'completed'
-        });
+        const [matches, total] = await Promise.all([
+            Match.find(filter)
+                .sort({ completedAt: -1 })
+                .skip(skip)
+                .limit(limit)
+                .select('players mode result completedAt moves')
+                .lean(),
+            Match.countDocuments(filter)
+        ]);
 
         // Format matches for better readability
         const formattedMatches = matches.map(match => {

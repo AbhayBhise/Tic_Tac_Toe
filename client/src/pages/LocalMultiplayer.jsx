@@ -1,11 +1,13 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useToast } from '../contexts/ToastContext';
 import GameBoard from '../components/GameBoard';
 import { startLocalMultiplayerGame, makeLocalMultiplayerMove } from '../services/gameService';
 import { getGameStatus } from '../utils/gameUtils';
 import '../styles/LocalMultiplayer.css';
 
 const LocalMultiplayer = () => {
+    const { error: showError, info: showInfo } = useToast();
     const [gameState, setGameState] = useState('setup'); // setup, playing, finished
     const [player1Name, setPlayer1Name] = useState('');
     const [player2Name, setPlayer2Name] = useState('');
@@ -33,48 +35,44 @@ const LocalMultiplayer = () => {
             }
         } catch (error) {
             console.error('Error starting game:', error);
-            alert('Failed to start game. Please try again.');
+            if (!error.response) {
+                setMatchId('local-offline');
+                setBoard(Array(9).fill(null));
+                setCurrentPlayer('X');
+                setGameState('playing');
+                setGameResult(null);
+                setWinningLine([]);
+                showInfo?.('Server unreachable — playing in offline Local mode.');
+            } else {
+                showError(error.message || 'Failed to start game. Please try again.');
+            }
         } finally {
             setIsProcessing(false);
         }
     };
 
-    const handleCellClick = async (index) => {
+    const handleCellClick = (index) => {
         if (isProcessing || gameState !== 'playing' || board[index] !== null) {
             return;
         }
 
-        setIsProcessing(true);
+        const newBoard = [...board];
+        newBoard[index] = currentPlayer;
+        setBoard(newBoard);
 
-        try {
-            // Make move
-            const newBoard = [...board];
-            newBoard[index] = currentPlayer;
-            setBoard(newBoard);
+        const status = getGameStatus(newBoard);
+        if (status.isOver) {
+            setGameState('finished');
+            setGameResult(status.result);
+            setWinningLine(status.winningLine);
+        } else {
+            setCurrentPlayer(currentPlayer === 'X' ? 'O' : 'X');
+        }
 
-            // Send move to backend
-            const response = await makeLocalMultiplayerMove(matchId, index, currentPlayer);
-
-            if (response.success) {
-                if (response.data.gameOver) {
-                    // Game ended
-                    setGameState('finished');
-                    setGameResult(response.data.winner === 'tie' ? "It's a Tie!" : `${response.data.winner} Wins!`);
-                    setWinningLine(response.data.winningLine || []);
-                } else {
-                    // Switch player
-                    setCurrentPlayer(currentPlayer === 'X' ? 'O' : 'X');
-                }
-            }
-        } catch (error) {
-            console.error('Error making move:', error);
-            alert('Failed to make move. Please try again.');
-            // Revert the move
-            const revertBoard = [...board];
-            revertBoard[index] = null;
-            setBoard(revertBoard);
-        } finally {
-            setIsProcessing(false);
+        if (matchId && matchId !== 'local-offline') {
+            makeLocalMultiplayerMove(matchId, index, currentPlayer).catch((error) => {
+                console.error('Error syncing local move:', error);
+            });
         }
     };
 
