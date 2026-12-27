@@ -647,7 +647,7 @@ const OnlineMultiplayer = () => {
 
                             {!opponentLeft && rematchState === 'incoming' && (
                                 <div className="rematch-banner rematch-incoming" role="alert">
-                                    🔄 <strong>{opponentName}</strong> wants a rematch! (Symbols swap)
+                                    🔄 <strong>{opponentName}</strong> wants a rematch! ({mySymbol} ⇄ {mySymbol === 'X' ? 'O' : 'X'})
                                 </div>
                             )}
 
@@ -682,7 +682,7 @@ const OnlineMultiplayer = () => {
                                 ) : rematchState === 'idle' ? (
                                     <>
                                         <button onClick={handleRequestRematch} className="btn-play-again">
-                                            Rematch (Swap X/O)
+                                            Rematch · {mySymbol} ⇄ {mySymbol === 'X' ? 'O' : 'X'}
                                         </button>
                                         <button onClick={handleFindNewMatch} className="btn-home">
                                             New Rival
