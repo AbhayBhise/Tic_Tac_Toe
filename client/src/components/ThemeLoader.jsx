@@ -4,8 +4,8 @@ import '../styles/ThemeLoader.css';
 
 const THEME_MESSAGES = {
     star_wars: 'Jumping to Hyperspace...',
-    stranger_things: 'Scanning the Upside Down...',
-    harry_potter: 'Casting Lumos...',
+    stranger_things: 'Crossing the Gate...',
+    harry_potter: 'Apparating...',
     default: 'Loading Arena...'
 };
 

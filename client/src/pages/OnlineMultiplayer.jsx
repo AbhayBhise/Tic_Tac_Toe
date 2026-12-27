@@ -7,6 +7,13 @@ import GameBoard from '../components/GameBoard';
 import { ThemeLoader } from '../components/ThemeLoader';
 import '../styles/OnlineMultiplayer.css';
 
+const MATCHMAKING_MESSAGES = {
+    star_wars: 'Scanning the Holonet for a rival...',
+    stranger_things: 'Tuning Cerebro for a signal...',
+    harry_potter: "Watching the Marauder's Map...",
+    default: 'Scanning worldwide for a rival...'
+};
+
 const SOLO_FALLBACK_COPY = {
     star_wars: {
         title: 'The Galaxy Is Quiet, Padawan',
@@ -494,7 +501,7 @@ const OnlineMultiplayer = () => {
             {gameMode === 'matchmaking' && matchmakingStatus === 'searching' && (
                 <div className="matchmaking-panel">
                     <div className="matchmaking-content">
-                        <ThemeLoader />
+                        <ThemeLoader message={MATCHMAKING_MESSAGES[activeThemeId] || MATCHMAKING_MESSAGES.default} />
                         <h2>Finding an opponent...</h2>
                         <p>Searching worldwide for a live player</p>
 
