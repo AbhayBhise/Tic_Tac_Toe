@@ -726,3 +726,78 @@
   border-color: var(--accent-win);
   background: var(--accent-win-dim);
 }
+
+/* =========================================================
+   Poster-Authentic Object Motifs & Component Flourishes
+   ========================================================= */
+
+/* Star Wars: Imperial HUD targeting corner ticks & lightsaber navbar beam */
+[data-theme='star_wars'] .mode-card,
+[data-theme='star_wars'] .setup-card,
+[data-theme='star_wars'] .game-result {
+  position: relative;
+}
+
+[data-theme='star_wars'] .mode-card::after,
+[data-theme='star_wars'] .setup-card::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 14px;
+  height: 14px;
+  border-top: 2px solid #ffe81f;
+  border-right: 2px solid #ffe81f;
+  opacity: 0.7;
+  pointer-events: none;
+}
+
+[data-theme='star_wars'] .navbar::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 10%;
+  right: 10%;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, #38bdf8, #ffffff, #38bdf8, transparent);
+  box-shadow: 0 0 12px #38bdf8;
+}
+
+/* Stranger Things: Hawkins Christmas-lights wire accent along navbar */
+[data-theme='stranger_things'] .navbar::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, #ef4444, #f59e0b, #38bdf8, #10b981, #ec4899, #ef4444);
+  opacity: 0.85;
+  box-shadow: 0 0 12px rgba(229, 9, 20, 0.65);
+}
+
+/* Harry Potter: Marauder's Map / Wax-Seal coin pill & Hogwarts crest corner markers */
+[data-theme='harry_potter'] .hud-coins {
+  background: radial-gradient(circle at 30% 30%, #3b220c, #1a0f05) !important;
+  border: 2px solid #f5c542 !important;
+  color: #fde68a !important;
+  box-shadow: 0 0 12px rgba(245, 197, 66, 0.3);
+}
+
+[data-theme='harry_potter'] .mode-card,
+[data-theme='harry_potter'] .setup-card,
+[data-theme='harry_potter'] .game-result {
+  position: relative;
+}
+
+[data-theme='harry_potter'] .mode-card::after,
+[data-theme='harry_potter'] .setup-card::after {
+  content: '✦';
+  position: absolute;
+  top: 10px;
+  right: 14px;
+  font-size: 14px;
+  color: #f5c542;
+  opacity: 0.75;
+  pointer-events: none;
+}

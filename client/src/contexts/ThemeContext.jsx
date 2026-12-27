@@ -61,10 +61,12 @@ export const ThemeProvider = ({ children }) => {
     );
     const [isMuted, setIsMuted] = useState(false);
     const [isMusicPlaying, setIsMusicPlaying] = useState(false);
+    const [transitionTarget, setTransitionTarget] = useState(null);
     const bgmRef = useRef(null);
     const audioCtxRef = useRef(null);
     const sfxBuffersRef = useRef(new Map());
     const fallbackAudioRef = useRef(null);
+    const transitionTimersRef = useRef([]);
 
     // Sync from MongoDB profile on auth mount so localStorage can never drift
     useEffect(() => {
@@ -187,9 +189,29 @@ export const ThemeProvider = ({ children }) => {
         };
     }, []);
 
-    const applyTheme = useCallback(async (themeId, { syncServer = true } = {}) => {
-        setActiveThemeId(themeId);
-        localStorage.setItem('activeTheme', themeId);
+    const applyTheme = useCallback(async (themeId, { syncServer = true, animate = true } = {}) => {
+        const shouldAnimate = animate && themeId !== activeThemeId;
+
+        if (shouldAnimate) {
+            transitionTimersRef.current.forEach(clearTimeout);
+            setTransitionTarget(themeId);
+
+            // Swap theme at midpoint (340ms) while overlay covers screen
+            const swapTimer = setTimeout(() => {
+                setActiveThemeId(themeId);
+                localStorage.setItem('activeTheme', themeId);
+            }, 340);
+
+            const endTimer = setTimeout(() => {
+                setTransitionTarget(null);
+            }, 780);
+
+            transitionTimersRef.current = [swapTimer, endTimer];
+        } else {
+            setActiveThemeId(themeId);
+            localStorage.setItem('activeTheme', themeId);
+        }
+
         if (user && user.selectedTheme !== themeId) {
             updateUser({ ...user, selectedTheme: themeId });
         }
@@ -200,7 +222,7 @@ export const ThemeProvider = ({ children }) => {
                 // Non-blocking sync
             }
         }
-    }, [isAuthenticated, user, updateUser]);
+    }, [isAuthenticated, user, updateUser, activeThemeId]);
 
     const playMoveSound = useCallback(() => {
         if (isMuted) return;
@@ -256,6 +278,7 @@ export const ThemeProvider = ({ children }) => {
             value={{
                 activeThemeId,
                 activeTheme,
+                transitionTarget,
                 applyTheme,
                 isMuted,
                 toggleMute,

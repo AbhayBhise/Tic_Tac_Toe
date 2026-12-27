@@ -7,6 +7,7 @@ import ProtectedRoute from './components/ProtectedRoute';
 import ErrorBoundary from './components/ErrorBoundary';
 import Toast from './components/Toast';
 import MatchFoundBanner from './components/MatchFoundBanner';
+import ThemeTransition from './components/ThemeTransition';
 import { ThemeLoader } from './components/ThemeLoader';
 import Login from './pages/Login';
 import Signup from './pages/Signup';
@@ -45,6 +46,7 @@ function App() {
             <ThemeProvider>
               <SocketProvider>
                 <Toast />
+                <ThemeTransition />
                 <MatchFoundBanner />
                 <Routes>
               <Route path="/" element={<RootRoute />} />

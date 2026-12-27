@@ -1,0 +1,132 @@
+/* Show-Authentic Theme Entrance & Exit Transitions */
+.theme-transition-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  animation: ttFadeEnvelope 0.78s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+}
+
+@keyframes ttFadeEnvelope {
+  0% { opacity: 0; }
+  35%, 58% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+.tt-label {
+  position: relative;
+  z-index: 2;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.28em;
+  padding: 10px 22px;
+  border-radius: 4px;
+  animation: ttLabelZoom 0.78s ease-out forwards;
+}
+
+@keyframes ttLabelZoom {
+  0% { transform: scale(0.86); opacity: 0; }
+  40%, 60% { transform: scale(1.04); opacity: 1; }
+  100% { transform: scale(1.16); opacity: 0; }
+}
+
+/* 1. Star Wars: Hyperspace Star-Streak Jump */
+.transition-star_wars {
+  background: radial-gradient(circle at center, #081229 0%, #02040a 75%);
+}
+
+.tt-hyperspace-streaks {
+  position: absolute;
+  inset: -40%;
+  background: repeating-conic-gradient(
+    from 0deg,
+    transparent 0deg 6deg,
+    rgba(56, 189, 248, 0.45) 6deg 7deg,
+    transparent 7deg 14deg,
+    rgba(255, 232, 31, 0.35) 14deg 14.8deg
+  );
+  animation: hyperspaceWarp 0.78s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes hyperspaceWarp {
+  0% { transform: scale(0.25) rotate(0deg); opacity: 0.2; }
+  48% { transform: scale(1.15) rotate(8deg); opacity: 1; }
+  100% { transform: scale(2.2) rotate(14deg); opacity: 0; }
+}
+
+.transition-star_wars .tt-label {
+  color: #ffe81f;
+  text-shadow: 0 0 18px rgba(255, 232, 31, 0.7);
+}
+
+/* 2. Stranger Things: Opening the Upside-Down Gate */
+.transition-stranger_things {
+  background: radial-gradient(circle at center, #240309 0%, #050103 75%);
+}
+
+.tt-gate-rift {
+  position: absolute;
+  width: 6px;
+  height: 110%;
+  background: linear-gradient(180deg, transparent, #ff1e2d 30%, #ffffff 50%, #ff1e2d 70%, transparent);
+  box-shadow: 0 0 40px #e50914, 0 0 90px rgba(229, 9, 20, 0.8);
+  animation: gateTear 0.78s ease-in-out forwards;
+}
+
+@keyframes gateTear {
+  0% { transform: scaleY(0.05) scaleX(1); opacity: 0.4; }
+  45% { transform: scaleY(1) scaleX(14); opacity: 1; }
+  100% { transform: scaleY(1.1) scaleX(90); opacity: 0; }
+}
+
+.transition-stranger_things .tt-label {
+  color: #ff2e3b;
+  text-shadow: 0 0 16px rgba(229, 9, 20, 0.95);
+}
+
+/* 3. Harry Potter: Apparition Golden-Emerald Vortex */
+.transition-harry_potter {
+  background: radial-gradient(circle at center, #0c1f24 0%, #04090c 78%);
+}
+
+.tt-apparition-vortex {
+  position: absolute;
+  width: 220px;
+  height: 220px;
+  border-radius: 50%;
+  border: 3px solid rgba(245, 197, 66, 0.75);
+  box-shadow:
+    0 0 45px rgba(125, 211, 252, 0.55),
+    inset 0 0 35px rgba(245, 197, 66, 0.45);
+  animation: apparitionTwist 0.78s cubic-bezier(0.3, 0, 0.2, 1) forwards;
+}
+
+@keyframes apparitionTwist {
+  0% { transform: scale(2.8) rotate(-180deg); opacity: 0; }
+  48% { transform: scale(0.95) rotate(0deg); opacity: 1; }
+  100% { transform: scale(0.15) rotate(220deg); opacity: 0; }
+}
+
+.transition-harry_potter .tt-label {
+  color: #f5c542;
+  text-shadow: 0 0 18px rgba(245, 197, 66, 0.75);
+}
+
+/* 4. Default: Arcade Scan Wipe */
+.transition-default {
+  background: rgba(8, 11, 16, 0.92);
+}
+
+.tt-arcade-wipe {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(34, 211, 238, 0.18), rgba(251, 113, 133, 0.18));
+}
+
+.transition-default .tt-label {
+  color: #22d3ee;
+}

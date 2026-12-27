@@ -27,7 +27,7 @@ const ThemeStore = () => {
             setUserCoins(response.userCoins || 0);
             const activeFromServer = response.data?.find((t) => t.selected);
             if (activeFromServer) {
-                applyTheme(activeFromServer.id, { syncServer: false });
+                applyTheme(activeFromServer.id, { syncServer: false, animate: false });
             }
         } catch (error) {
             console.error('Theme fetch error:', error);
