@@ -33,7 +33,9 @@ export const SocketProvider = ({ children }) => {
             return;
         }
 
+        const token = localStorage.getItem('token');
         const newSocket = io(SOCKET_URL, {
+            auth: { token },
             transports: ['websocket', 'polling'],
             reconnection: true,
             reconnectionAttempts: 5,

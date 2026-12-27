@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
@@ -32,7 +32,7 @@ const SOLO_FALLBACK_COPY = {
 
 const OnlineMultiplayer = () => {
     const { user } = useAuth();
-    const { activeThemeId } = useTheme();
+    const { activeThemeId, playMoveSound } = useTheme();
     const {
         socket,
         isConnected,
@@ -55,36 +55,61 @@ const OnlineMultiplayer = () => {
     const [opponentName, setOpponentName] = useState('');
     const [gameResult, setGameResult] = useState(null);
     const [winningLine, setWinningLine] = useState([]);
+    const [opponentLeft, setOpponentLeft] = useState(false);
     const [error, setError] = useState('');
     const [countdown, setCountdown] = useState(null); // null, 3, 2, 1, 'GO!'
+    const confirmedStateRef = useRef({ board: Array(9).fill(null), turn: 'X', seq: 0 });
+    const countdownTimersRef = useRef([]);
 
-    const startCountdown = () => {
-        setCountdown(3);
-        setTimeout(() => setCountdown(2), 1000);
-        setTimeout(() => setCountdown(1), 2000);
-        setTimeout(() => setCountdown('GO!'), 3000);
-        setTimeout(() => {
-            setCountdown(null);
-            setMatchmakingStatus('idle');
-            setGameMode('playing');
-        }, 4000);
+    const clearCountdownTimers = () => {
+        countdownTimersRef.current.forEach(clearTimeout);
+        countdownTimersRef.current = [];
     };
+
+    // Visual-only countdown; server's authoritative `game:start` transitions both players simultaneously
+    const startVisualCountdown = (countdownMs = 3000) => {
+        clearCountdownTimers();
+        const step = Math.floor(countdownMs / 3);
+        setCountdown(3);
+        countdownTimersRef.current.push(
+            setTimeout(() => setCountdown(2), step),
+            setTimeout(() => setCountdown(1), step * 2),
+            setTimeout(() => setCountdown('GO!'), Math.max(countdownMs - 250, step * 2 + 200))
+        );
+    };
+
+    const gameModeRef = useRef('selection');
+    useEffect(() => {
+        gameModeRef.current = gameMode;
+    }, [gameMode]);
+
+    // Leave any active/finished room cleanly if user navigates away
+    useEffect(() => {
+        return () => {
+            clearCountdownTimers();
+            if (socket && (gameModeRef.current === 'playing' || gameModeRef.current === 'finished' || gameModeRef.current === 'private-create')) {
+                socket.emit('room:leave');
+            }
+        };
+    }, [socket]);
 
     // If a background match was found while in Solo mode, launch it immediately
     useEffect(() => {
         if (pendingMatch && gameMode === 'selection') {
             const match = consumePendingMatch();
             if (match) {
+                setOpponentLeft(false);
                 setMatchmakingStatus('found');
                 setMatchData(match);
                 setMySymbol(match.yourSymbol);
                 setOpponentName(match.opponentName);
                 setBoard(Array(9).fill(null));
                 setCurrentTurn('X');
+                confirmedStateRef.current = { board: Array(9).fill(null), turn: 'X', seq: 0 };
                 setGameResult(null);
                 setWinningLine([]);
                 setError('');
-                setTimeout(() => startCountdown(), 1200);
+                startVisualCountdown(match.countdownMs || 3000);
             }
         }
     }, [pendingMatch, gameMode, consumePendingMatch]);
@@ -112,19 +137,18 @@ const OnlineMultiplayer = () => {
 
         const onFound = (data) => {
             setShowSoloFallback(false);
+            setOpponentLeft(false);
             setMatchmakingStatus('found');
             setMatchData(data);
             setMySymbol(data.yourSymbol);
             setOpponentName(data.opponentName);
             setBoard(Array(9).fill(null));
             setCurrentTurn('X');
+            confirmedStateRef.current = { board: Array(9).fill(null), turn: 'X', seq: 0 };
             setGameResult(null);
             setWinningLine([]);
             setError('');
-
-            setTimeout(() => {
-                startCountdown();
-            }, 1500);
+            startVisualCountdown(data.countdownMs || 3000);
         };
 
         const onLeft = () => {
@@ -140,22 +164,22 @@ const OnlineMultiplayer = () => {
         };
 
         const onOpponentJoined = (data) => {
+            setOpponentLeft(false);
             setOpponentName(data.opponentName);
             setMatchmakingStatus('found');
-            setTimeout(() => {
-                startCountdown();
-            }, 1500);
+            confirmedStateRef.current = { board: Array(9).fill(null), turn: 'X', seq: 0 };
+            startVisualCountdown(data.countdownMs || 3000);
         };
 
         const onRoomJoined = (data) => {
+            setOpponentLeft(false);
             setMatchData(data);
             setMySymbol(data.yourSymbol);
             setOpponentName(data.opponentName);
             setRoomCode(data.roomCode);
             setMatchmakingStatus('found');
-            setTimeout(() => {
-                startCountdown();
-            }, 1500);
+            confirmedStateRef.current = { board: Array(9).fill(null), turn: 'X', seq: 0 };
+            startVisualCountdown(data.countdownMs || 3000);
         };
 
         const onRoomError = (data) => {
@@ -171,32 +195,64 @@ const OnlineMultiplayer = () => {
         socket.on('room:joined', onRoomJoined);
         socket.on('room:error', onRoomError);
 
-        // Game events
+        // Game events (server-authoritative sync)
         socket.on('game:start', (data) => {
-            setCurrentTurn(data.currentTurn);
+            clearCountdownTimers();
+            setCountdown(null);
+            setMatchmakingStatus('idle');
+            setGameMode('playing');
+            const initialBoard = data.board || Array(9).fill(null);
+            const initialTurn = data.currentTurn || 'X';
+            confirmedStateRef.current = { board: initialBoard, turn: initialTurn, seq: data.seq || 0 };
+            setBoard([...initialBoard]);
+            setCurrentTurn(initialTurn);
         });
 
         socket.on('game:move-made', (data) => {
-            setBoard([...data.board]);
+            if (typeof data.seq === 'number' && data.seq <= confirmedStateRef.current.seq) {
+                return;
+            }
+            const nextBoard = [...data.board];
+            confirmedStateRef.current = {
+                board: nextBoard,
+                turn: data.nextTurn,
+                seq: data.seq ?? confirmedStateRef.current.seq + 1
+            };
+            setBoard(nextBoard);
             setCurrentTurn(data.nextTurn);
+            if (data.symbol !== mySymbol) {
+                playMoveSound();
+            }
         });
 
         socket.on('game:ended', (data) => {
-            setBoard([...data.board]);
+            const finalBoard = [...data.board];
+            confirmedStateRef.current = {
+                board: finalBoard,
+                turn: null,
+                seq: data.seq ?? confirmedStateRef.current.seq + 1
+            };
+            setBoard(finalBoard);
             setGameMode('finished');
             setGameResult(data.winner === 'tie' ? "It's a Tie!" : `${data.winner} Wins!`);
             setWinningLine(data.winningLine || []);
         });
 
         socket.on('game:error', (data) => {
+            // Roll back optimistic move to last server-confirmed state
+            setBoard([...confirmedStateRef.current.board]);
+            setCurrentTurn(confirmedStateRef.current.turn);
             setError(data.message);
             setTimeout(() => setError(''), 3000);
         });
 
         socket.on('player:left', () => {
-            setError('Opponent left the game');
-            setGameMode('finished');
-            setGameResult('Opponent Disconnected');
+            setOpponentLeft(true);
+            if (gameModeRef.current !== 'finished') {
+                setError('Opponent left the game');
+                setGameMode('finished');
+                setGameResult('Opponent Left the Match');
+            }
         });
 
         return () => {
@@ -285,6 +341,10 @@ const OnlineMultiplayer = () => {
     };
 
     const handlePlayAgain = () => {
+        if (socket) {
+            socket.emit('room:leave');
+        }
+        setOpponentLeft(false);
         setGameMode('selection');
         setBoard(Array(9).fill(null));
         setMatchData(null);
@@ -295,7 +355,25 @@ const OnlineMultiplayer = () => {
         setRoomCode('');
     };
 
+    const handleFindNewMatch = () => {
+        if (socket) {
+            socket.emit('room:leave');
+        }
+        setOpponentLeft(false);
+        setBoard(Array(9).fill(null));
+        setMatchData(null);
+        setMySymbol(null);
+        setOpponentName('');
+        setGameResult(null);
+        setWinningLine([]);
+        setRoomCode('');
+        handleJoinMatchmaking();
+    };
+
     const handleBackToHome = () => {
+        if (socket && (gameMode === 'playing' || gameMode === 'finished' || gameMode === 'private-create')) {
+            socket.emit('room:leave');
+        }
         navigate('/home');
     };
 
@@ -475,10 +553,29 @@ const OnlineMultiplayer = () => {
                     {gameResult && (
                         <div className="game-result">
                             <h2>{gameResult}</h2>
-                            <div className="result-actions">
-                                <button onClick={handlePlayAgain} className="btn-play-again">
-                                    New Game
-                                </button>
+                            {opponentLeft && (
+                                <div className="opponent-left-banner" role="status">
+                                    👋 <strong>{opponentName || 'Your opponent'}</strong> left the match. What&apos;s next?
+                                </div>
+                            )}
+                            <div className="post-match-actions">
+                                {opponentLeft ? (
+                                    <>
+                                        <button onClick={handleFindNewMatch} className="btn-play-again">
+                                            Find New Rival
+                                        </button>
+                                        <button onClick={() => navigate('/single-player')} className="btn-home">
+                                            Play Solo vs AI
+                                        </button>
+                                        <button onClick={() => navigate('/local-multiplayer')} className="btn-home">
+                                            Pass &amp; Play
+                                        </button>
+                                    </>
+                                ) : (
+                                    <button onClick={handlePlayAgain} className="btn-play-again">
+                                        New Game
+                                    </button>
+                                )}
                                 <button onClick={handleBackToHome} className="btn-home">
                                     Home
                                 </button>

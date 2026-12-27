@@ -39,30 +39,34 @@ const ForgotPassword = () => {
                 </div>
 
                 {error && <div className="error-message">{error}</div>}
-                {successMessage && <div className="success-message">{successMessage}</div>}
-
-                <form onSubmit={handleSubmit} className="auth-form">
-                    <div className="form-group">
-                        <label htmlFor="email">Email</label>
-                        <input
-                            type="email"
-                            id="email"
-                            name="email"
-                            value={email}
-                            onChange={(e) => {
-                                setEmail(e.target.value);
-                                setError('');
-                            }}
-                            placeholder="Enter your registered email"
-                            disabled={isLoading}
-                            required
-                        />
+                {successMessage ? (
+                    <div className="success-message">
+                        {successMessage}
                     </div>
+                ) : (
+                    <form onSubmit={handleSubmit} className="auth-form">
+                        <div className="form-group">
+                            <label htmlFor="email">Email</label>
+                            <input
+                                type="email"
+                                id="email"
+                                name="email"
+                                value={email}
+                                onChange={(e) => {
+                                    setEmail(e.target.value);
+                                    setError('');
+                                }}
+                                placeholder="Enter your registered email"
+                                disabled={isLoading}
+                                required
+                            />
+                        </div>
 
-                    <button type="submit" className="btn-primary" disabled={isLoading}>
-                        {isLoading ? 'Sending link...' : 'Send Reset Link'}
-                    </button>
-                </form>
+                        <button type="submit" className="btn-primary" disabled={isLoading}>
+                            {isLoading ? 'Sending link...' : 'Send Reset Link'}
+                        </button>
+                    </form>
+                )}
 
                 <div className="auth-footer">
                     <p>

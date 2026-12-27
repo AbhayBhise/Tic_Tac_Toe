@@ -1,6 +1,9 @@
+const jwt = require('jsonwebtoken');
 const Match = require('../models/Match');
 const User = require('../models/User');
-const { getBoardState, getGameResult, validateMove } = require('./gameLogic');
+const { getGameResult } = require('./gameLogic');
+
+const COUNTDOWN_MS = 3000;
 
 class SocketManager {
     constructor(io) {
@@ -10,8 +13,30 @@ class SocketManager {
     }
 
     initialize() {
+        // Authenticate socket handshake using JWT (prevents userId spoofing)
+        this.io.use(async (socket, next) => {
+            try {
+                const token = socket.handshake.auth?.token;
+                if (!token) {
+                    return next(new Error('Authentication required'));
+                }
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                const user = await User.findById(decoded.id).select('_id username').lean();
+                if (!user) {
+                    return next(new Error('User not found'));
+                }
+                socket.user = {
+                    userId: user._id.toString(),
+                    username: user.username
+                };
+                next();
+            } catch {
+                next(new Error('Invalid authentication token'));
+            }
+        });
+
         this.io.on('connection', (socket) => {
-            console.log(`User connected: ${socket.id}`);
+            console.log(`User connected: ${socket.user.username} (${socket.id})`);
 
             // Join matchmaking queue
             socket.on('matchmaking:join', (data) => this.handleMatchmakingJoin(socket, data));
@@ -36,11 +61,12 @@ class SocketManager {
         });
     }
 
-    handleMatchmakingJoin(socket, data) {
-        const { userId, username } = data;
+    handleMatchmakingJoin(socket) {
+        const { userId, username } = socket.user;
 
         // Check if already in queue
         if (this.matchmakingQueue.find(p => p.userId === userId)) {
+            socket.emit('matchmaking:searching');
             return;
         }
 
@@ -98,15 +124,16 @@ class SocketManager {
 
             const roomCode = match._id.toString();
 
-            // Store room data
+            // X always goes first on both client and server; seq tracks authoritative state
             this.activeRooms.set(roomCode, {
                 matchId: match._id,
                 players: {
                     [player1.userId]: { ...player1, symbol: player1Symbol },
                     [player2.userId]: { ...player2, symbol: player2Symbol }
                 },
-                currentTurn: player1Symbol,
-                board: Array(9).fill(null)
+                currentTurn: 'X',
+                board: Array(9).fill(null),
+                seq: 0
             });
 
             // Join both players to room
@@ -121,7 +148,8 @@ class SocketManager {
                     roomCode,
                     yourSymbol: player1Symbol,
                     opponentName: player2.username,
-                    firstMove: player1Symbol === 'X'
+                    firstMove: player1Symbol === 'X',
+                    countdownMs: COUNTDOWN_MS
                 });
             }
 
@@ -133,9 +161,21 @@ class SocketManager {
                     roomCode,
                     yourSymbol: player2Symbol,
                     opponentName: player1.username,
-                    firstMove: player2Symbol === 'X'
+                    firstMove: player2Symbol === 'X',
+                    countdownMs: COUNTDOWN_MS
                 });
             }
+
+            // Server-authoritative game:start guarantees both clients unlock at the exact same instant
+            setTimeout(() => {
+                if (this.activeRooms.has(roomCode)) {
+                    this.io.to(roomCode).emit('game:start', {
+                        currentTurn: 'X',
+                        board: Array(9).fill(null),
+                        seq: 0
+                    });
+                }
+            }, COUNTDOWN_MS);
 
             console.log(`Match created: ${roomCode}`);
         } catch (error) {
@@ -143,9 +183,9 @@ class SocketManager {
         }
     }
 
-    async handleRoomCreate(socket, data) {
+    async handleRoomCreate(socket) {
         try {
-            const { userId, username } = data;
+            const { userId, username } = socket.user;
 
             // Generate 6-character room code
             const roomCode = Math.random().toString(36).substring(2, 8).toUpperCase();
@@ -174,7 +214,8 @@ class SocketManager {
                     [userId]: { userId, username, socketId: socket.id, symbol: 'X' }
                 },
                 currentTurn: 'X',
-                board: Array(9).fill(null)
+                board: Array(9).fill(null),
+                seq: 0
             });
 
             socket.join(roomCode);
@@ -195,7 +236,8 @@ class SocketManager {
 
     async handleRoomJoin(socket, data) {
         try {
-            const { userId, username, roomCode } = data;
+            const { userId, username } = socket.user;
+            const roomCode = (data?.roomCode || '').trim().toUpperCase();
 
             const room = this.activeRooms.get(roomCode);
 
@@ -233,26 +275,33 @@ class SocketManager {
             socket.join(roomCode);
             socket.matchData = { roomCode, userId, symbol: 'O' };
 
-            // Notify both players
+            // Notify both players; server emits game:start after COUNTDOWN_MS
             socket.emit('room:joined', {
                 matchId: room.matchId,
                 roomCode,
                 yourSymbol: 'O',
                 opponentName: room.creator.username,
-                firstMove: false
+                firstMove: false,
+                countdownMs: COUNTDOWN_MS
             });
 
             const creatorSocket = this.io.sockets.sockets.get(room.creator.socketId);
             if (creatorSocket) {
                 creatorSocket.emit('room:opponent-joined', {
-                    opponentName: username
+                    opponentName: username,
+                    countdownMs: COUNTDOWN_MS
                 });
             }
 
-            // Notify room that game is starting
-            this.io.to(roomCode).emit('game:start', {
-                currentTurn: 'X'
-            });
+            setTimeout(() => {
+                if (this.activeRooms.has(roomCode)) {
+                    this.io.to(roomCode).emit('game:start', {
+                        currentTurn: 'X',
+                        board: Array(9).fill(null),
+                        seq: 0
+                    });
+                }
+            }, COUNTDOWN_MS);
 
             console.log(`Player joined room: ${roomCode}`);
         } catch (error) {
@@ -284,62 +333,63 @@ class SocketManager {
             }
 
             // Validate move
-            if (room.board[position] !== null) {
+            if (position < 0 || position > 8 || room.board[position] !== null) {
                 socket.emit('game:error', { message: 'Invalid move' });
                 return;
             }
 
-            // Make move
+            // Update in-memory room state with monotonic seq and broadcast immediately
             room.board[position] = symbol;
-
-            // Update match in database
-            const match = await Match.findById(room.matchId);
-            match.moves.push({ position, symbol });
-
-            // Check game result
+            room.seq += 1;
             const gameResult = getGameResult(room.board);
 
             if (gameResult.status === 'completed') {
-                match.status = 'completed';
-                match.result.winner = gameResult.winner;
-                match.result.winningLine = gameResult.winningLine;
-                match.completedAt = Date.now();
-                await match.save();
-
-                // Update stats for both players using match.players
-                console.log('Updating stats for players:', match.players.map(p => ({ userId: p.userId, symbol: p.symbol })));
-
-                for (const player of match.players) {
-                    if (player.userId) {
-                        console.log(`Updating stats for user ${player.userId}, symbol ${player.symbol}, winner ${gameResult.winner}`);
-                        await this.updateUserStats(player.userId, gameResult.winner, player.symbol);
-                    }
-                }
-
-                // Notify both players
                 this.io.to(roomCode).emit('game:ended', {
+                    seq: room.seq,
                     board: room.board,
                     winner: gameResult.winner,
                     winningLine: gameResult.winningLine,
                     position
                 });
 
-                // Clean up room
+                const roomPlayers = Object.values(room.players);
+                const matchId = room.matchId;
                 this.activeRooms.delete(roomCode);
+
+                await Match.updateOne(
+                    { _id: matchId },
+                    {
+                        $push: { moves: { position, symbol } },
+                        $set: {
+                            status: 'completed',
+                            'result.winner': gameResult.winner,
+                            'result.winningLine': gameResult.winningLine,
+                            completedAt: Date.now()
+                        }
+                    }
+                );
+
+                await Promise.all(
+                    roomPlayers
+                        .filter((p) => p.userId)
+                        .map((p) => this.updateUserStats(p.userId, gameResult.winner, p.symbol))
+                );
             } else {
-                // Switch turn
                 room.currentTurn = symbol === 'X' ? 'O' : 'X';
 
-                // Notify both players
                 this.io.to(roomCode).emit('game:move-made', {
+                    seq: room.seq,
                     position,
                     symbol,
                     board: room.board,
                     nextTurn: room.currentTurn
                 });
-            }
 
-            await match.save();
+                await Match.updateOne(
+                    { _id: room.matchId },
+                    { $push: { moves: { position, symbol } } }
+                );
+            }
         } catch (error) {
             console.error('Error handling move:', error);
             socket.emit('game:error', { message: 'Failed to process move' });
@@ -352,10 +402,12 @@ class SocketManager {
         if (roomCode) {
             socket.leave(roomCode);
 
-            // Notify other player
-            socket.to(roomCode).emit('player:left');
+            // Notify other player (works both mid-game and post-match)
+            socket.to(roomCode).emit('player:left', {
+                username: socket.user?.username || 'Opponent'
+            });
 
-            // Clean up room
+            // Clean up room if still active
             this.activeRooms.delete(roomCode);
 
             delete socket.matchData;
@@ -372,30 +424,50 @@ class SocketManager {
         this.handleRoomLeave(socket);
     }
 
-    // Helper function to update user stats
+    // Atomic stats update (prevents read-modify-write races)
     async updateUserStats(userId, winner, playerSymbol) {
         try {
-            const user = await User.findById(userId);
-            if (!user) return;
-
-            user.stats.gamesPlayed += 1;
-
             if (winner === 'tie') {
-                user.stats.ties += 1;
-                user.stats.winStreak = 0;
-            } else if (winner === playerSymbol) {
-                user.stats.wins += 1;
-                user.stats.winStreak += 1;
-                user.coins += 50; // Award 50 coins for winning
-                if (user.stats.winStreak > user.stats.bestStreak) {
-                    user.stats.bestStreak = user.stats.winStreak;
-                }
-            } else {
-                user.stats.losses += 1;
-                user.stats.winStreak = 0;
+                await User.updateOne(
+                    { _id: userId },
+                    {
+                        $inc: { 'stats.gamesPlayed': 1, 'stats.ties': 1 },
+                        $set: { 'stats.winStreak': 0 }
+                    }
+                );
+                return;
             }
 
-            await user.save();
+            if (winner === playerSymbol) {
+                const updated = await User.findOneAndUpdate(
+                    { _id: userId },
+                    {
+                        $inc: {
+                            'stats.gamesPlayed': 1,
+                            'stats.wins': 1,
+                            'stats.winStreak': 1,
+                            coins: 50
+                        }
+                    },
+                    { new: true }
+                ).select('stats.winStreak stats.bestStreak').lean();
+
+                if (updated && updated.stats.winStreak > updated.stats.bestStreak) {
+                    await User.updateOne(
+                        { _id: userId },
+                        { $set: { 'stats.bestStreak': updated.stats.winStreak } }
+                    );
+                }
+                return;
+            }
+
+            await User.updateOne(
+                { _id: userId },
+                {
+                    $inc: { 'stats.gamesPlayed': 1, 'stats.losses': 1 },
+                    $set: { 'stats.winStreak': 0 }
+                }
+            );
         } catch (error) {
             console.error('Error updating user stats:', error);
         }
