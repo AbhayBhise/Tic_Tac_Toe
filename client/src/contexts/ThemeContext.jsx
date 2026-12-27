@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback } from 'react';
 import { useAuth } from './AuthContext';
 import { selectTheme as selectThemeApi } from '../services/themeService';
+import { getUserProfile } from '../services/userService';
 
 const BASE = import.meta.env.BASE_URL || '/';
 
@@ -54,7 +55,7 @@ export const THEME_CONFIGS = {
 const ThemeContext = createContext(null);
 
 export const ThemeProvider = ({ children }) => {
-    const { user, isAuthenticated } = useAuth();
+    const { user, isAuthenticated, updateUser } = useAuth();
     const [activeThemeId, setActiveThemeId] = useState(
         () => localStorage.getItem('activeTheme') || 'default'
     );
@@ -65,13 +66,25 @@ export const ThemeProvider = ({ children }) => {
     const sfxBuffersRef = useRef(new Map());
     const fallbackAudioRef = useRef(null);
 
-    // Sync from authenticated user profile on login
+    // Sync from MongoDB profile on auth mount so localStorage can never drift
     useEffect(() => {
-        if (user?.selectedTheme) {
-            setActiveThemeId(user.selectedTheme);
-            localStorage.setItem('activeTheme', user.selectedTheme);
-        }
-    }, [user?.selectedTheme]);
+        if (!isAuthenticated) return;
+        let cancelled = false;
+        getUserProfile()
+            .then((res) => {
+                if (cancelled || !res?.data?.selectedTheme) return;
+                const serverTheme = res.data.selectedTheme;
+                setActiveThemeId(serverTheme);
+                localStorage.setItem('activeTheme', serverTheme);
+                if (user && user.selectedTheme !== serverTheme) {
+                    updateUser({ ...user, selectedTheme: serverTheme });
+                }
+            })
+            .catch(() => {});
+        return () => {
+            cancelled = true;
+        };
+    }, [isAuthenticated]);
 
     const activeTheme = THEME_CONFIGS[activeThemeId] || THEME_CONFIGS.default;
 
@@ -174,17 +187,20 @@ export const ThemeProvider = ({ children }) => {
         };
     }, []);
 
-    const applyTheme = useCallback(async (themeId) => {
+    const applyTheme = useCallback(async (themeId, { syncServer = true } = {}) => {
         setActiveThemeId(themeId);
         localStorage.setItem('activeTheme', themeId);
-        if (isAuthenticated) {
+        if (user && user.selectedTheme !== themeId) {
+            updateUser({ ...user, selectedTheme: themeId });
+        }
+        if (isAuthenticated && syncServer) {
             try {
                 await selectThemeApi(themeId);
             } catch {
                 // Non-blocking sync
             }
         }
-    }, [isAuthenticated]);
+    }, [isAuthenticated, user, updateUser]);
 
     const playMoveSound = useCallback(() => {
         if (isMuted) return;

@@ -25,6 +25,10 @@ const ThemeStore = () => {
             const response = await getThemes();
             setThemes(response.data);
             setUserCoins(response.userCoins || 0);
+            const activeFromServer = response.data?.find((t) => t.selected);
+            if (activeFromServer) {
+                applyTheme(activeFromServer.id, { syncServer: false });
+            }
         } catch (error) {
             console.error('Theme fetch error:', error);
             // Fallback to built-in show themes when backend is unavailable
@@ -71,7 +75,7 @@ const ThemeStore = () => {
         setProcessing(themeId);
         try {
             const response = await selectTheme(themeId);
-            await applyTheme(themeId);
+            await applyTheme(themeId, { syncServer: false });
             showSuccess(response.message);
 
             // Update selected theme in list
