@@ -33,13 +33,14 @@ export const SocketProvider = ({ children }) => {
             return;
         }
 
-        const token = localStorage.getItem('token');
         const newSocket = io(SOCKET_URL, {
-            auth: { token },
+            auth: (cb) => cb({ token: localStorage.getItem('token') }),
             transports: ['websocket', 'polling'],
             reconnection: true,
-            reconnectionAttempts: 5,
-            reconnectionDelay: 1000
+            reconnectionAttempts: 20,
+            reconnectionDelay: 1000,
+            reconnectionDelayMax: 5000,
+            timeout: 20000
         });
 
         newSocket.on('connect', () => setIsConnected(true));
