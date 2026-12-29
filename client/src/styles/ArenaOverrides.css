@@ -801,3 +801,55 @@
   opacity: 0.75;
   pointer-events: none;
 }
+
+/* =========================================================
+   Legacy Board Hover Glows, Cursors & Easter Egg Animations
+   ========================================================= */
+[data-theme='star_wars'] .cell:hover:not(.filled):not(.disabled) {
+  background-color: rgba(56, 189, 248, 0.18) !important;
+  border-color: #38bdf8 !important;
+  box-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+  cursor: var(--theme-cursor, pointer);
+}
+
+[data-theme='stranger_things'] .cell:hover:not(.filled):not(.disabled) {
+  background-color: rgba(229, 9, 20, 0.22) !important;
+  border-color: #e50914 !important;
+  box-shadow: 0 0 18px rgba(229, 9, 20, 0.45);
+}
+
+[data-theme='harry_potter'] .cell:hover:not(.filled):not(.disabled) {
+  background-color: rgba(125, 211, 252, 0.2) !important;
+  border-color: #7dd3fc !important;
+  box-shadow: 0 0 18px rgba(125, 211, 252, 0.4);
+  cursor: var(--theme-cursor, pointer);
+}
+
+.brand-mark {
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.brand-mark:hover {
+  transform: scale(1.08);
+}
+
+@keyframes upsideDownFlip {
+  0% { transform: rotate(0deg); }
+  45%, 55% { transform: rotate(180deg); }
+  100% { transform: rotate(360deg); }
+}
+
+.easter-upside-down .mini-board,
+.easter-upside-down .board-grid {
+  animation: upsideDownFlip 1.4s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+@keyframes lumosMaximaFlash {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.45) drop-shadow(0 0 24px #7dd3fc); }
+}
+
+.easter-lumos .home-content {
+  animation: lumosMaximaFlash 1.5s ease-in-out;
+}

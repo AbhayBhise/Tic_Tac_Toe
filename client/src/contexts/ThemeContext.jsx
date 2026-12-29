@@ -120,6 +120,8 @@ export const ThemeProvider = ({ children }) => {
 
         if (activeThemeId === 'harry_potter') {
             root.style.setProperty('--theme-cursor', `url("${BASE}themes/wand.cur"), url("${BASE}themes/wand.png"), auto`);
+        } else if (activeThemeId === 'star_wars') {
+            root.style.setProperty('--theme-cursor', `url("${BASE}themes/LS.png") 16 16, pointer`);
         } else {
             root.style.removeProperty('--theme-cursor');
         }

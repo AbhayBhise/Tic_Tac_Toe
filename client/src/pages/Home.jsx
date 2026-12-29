@@ -2,6 +2,7 @@ import { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
+import { useToast } from '../contexts/ToastContext';
 import { getUserProfile } from '../services/userService';
 import { getThemes } from '../services/themeService';
 import '../styles/Home.css';
@@ -11,12 +12,15 @@ const DEMO_INITIAL = ['X', null, 'O', null, 'X', null, 'O', null, null];
 const Home = () => {
     const { user } = useAuth();
     const { activeThemeId, applyTheme, isMusicPlaying, toggleMusic, isMuted, toggleMute } = useTheme();
+    const { info: showInfo } = useToast();
     const navigate = useNavigate();
 
     const [profile, setProfile] = useState(null);
     const [nextTheme, setNextTheme] = useState(null);
     const [demoBoard, setDemoBoard] = useState(DEMO_INITIAL);
     const [demoTurn, setDemoTurn] = useState('X');
+    const [easterClass, setEasterClass] = useState('');
+    const [mischiefStep, setMischiefStep] = useState(0);
 
     useEffect(() => {
         let active = true;
@@ -46,6 +50,49 @@ const Home = () => {
         };
     }, []);
 
+    // Secret keyboard Easter eggs per show ('66', '011', 'lumos')
+    useEffect(() => {
+        let buffer = '';
+        const onKeyDown = (e) => {
+            if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+            buffer = (buffer + e.key.toLowerCase()).slice(-8);
+            if (activeThemeId === 'star_wars' && buffer.endsWith('66')) {
+                showInfo('⚔️ Order 66 acknowledged — May the Force be with you!');
+                buffer = '';
+            } else if (activeThemeId === 'stranger_things' && buffer.endsWith('011')) {
+                setEasterClass('easter-upside-down');
+                showInfo('🧇 Eleven (011): Entering the Upside Down!');
+                setTimeout(() => setEasterClass(''), 1500);
+                buffer = '';
+            } else if (activeThemeId === 'harry_potter' && buffer.endsWith('lumos')) {
+                setEasterClass('easter-lumos');
+                showInfo('🪄 Lumos Maxima!');
+                setTimeout(() => setEasterClass(''), 1600);
+                buffer = '';
+            }
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [activeThemeId, showInfo]);
+
+    const handleBrandEasterEgg = () => {
+        if (activeThemeId === 'star_wars') {
+            showInfo('⚔️ "Do. Or do not. There is no try." — Master Yoda');
+        } else if (activeThemeId === 'stranger_things') {
+            setEasterClass('easter-upside-down');
+            showInfo('🧇 "Friends don’t lie." — 011');
+            setTimeout(() => setEasterClass(''), 1500);
+        } else if (activeThemeId === 'harry_potter') {
+            const next = mischiefStep === 0;
+            setMischiefStep(next ? 1 : 0);
+            setEasterClass('easter-lumos');
+            showInfo(next ? '🗺️ "I solemnly swear that I am up to no good."' : '🪄 "Mischief Managed!"');
+            setTimeout(() => setEasterClass(''), 1500);
+        } else {
+            showInfo('🕹️ Pro Tip: Type "66", "011", or "lumos" inside their show themes!');
+        }
+    };
+
     const coins = profile?.coins ?? user?.coins ?? 0;
     const winStreak = profile?.stats?.winStreak ?? user?.stats?.winStreak ?? 0;
     const wins = profile?.stats?.wins ?? user?.stats?.wins ?? 0;
@@ -70,10 +117,17 @@ const Home = () => {
     };
 
     return (
-        <div className="home-container">
+        <div className={`home-container ${easterClass}`}>
             <nav className="navbar">
                 <div className="nav-brand">
-                    <span className="brand-mark">
+                    <span
+                        className="brand-mark"
+                        onClick={handleBrandEasterEgg}
+                        title="Click for a show secret!"
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => e.key === 'Enter' && handleBrandEasterEgg()}
+                    >
                         <span className="mark-x">X</span>
                         <span className="mark-o">O</span>
                     </span>
