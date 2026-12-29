@@ -853,3 +853,131 @@
 .easter-lumos .home-content {
   animation: lumosMaximaFlash 1.5s ease-in-out;
 }
+
+/* =========================================================
+   Playground Audio Controls & Full Mobile Responsiveness
+   ========================================================= */
+html,
+body {
+  overflow-x: hidden;
+  max-width: 100vw;
+}
+
+.game-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.playground-audio-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+
+.audio-pill {
+  white-space: nowrap;
+}
+
+@media (max-width: 768px) {
+  .single-player-container,
+  .local-multiplayer-container,
+  .online-multiplayer-container,
+  .profile-container,
+  .theme-store-container {
+    padding: 16px 12px;
+  }
+
+  .game-header,
+  .profile-header,
+  .store-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 20px;
+  }
+
+  .game-header h1,
+  .profile-header h1,
+  .store-header h1 {
+    font-size: 24px !important;
+  }
+
+  .themes-grid,
+  .theme-skeleton-grid.variant-cards,
+  .modes-container {
+    grid-template-columns: 1fr !important;
+    gap: 18px !important;
+  }
+
+  .game-info-online,
+  .players-header {
+    flex-direction: column !important;
+    gap: 12px !important;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, 1fr) !important;
+    gap: 12px !important;
+  }
+}
+
+@media (max-width: 480px) {
+  .playground-audio-controls {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .cell {
+    width: clamp(74px, 24vw, 96px) !important;
+    height: clamp(74px, 24vw, 96px) !important;
+  }
+
+  .cell-value {
+    font-size: clamp(36px, 11vw, 48px) !important;
+  }
+
+  .mini-cell {
+    width: clamp(54px, 20vw, 66px) !important;
+    height: clamp(54px, 20vw, 66px) !important;
+  }
+
+  .setup-card,
+  .matchmaking-content,
+  .game-result,
+  .mode-card,
+  .profile-card,
+  .room-waiting-content {
+    padding: 22px 16px !important;
+  }
+
+  .difficulty-options,
+  .symbol-options,
+  .post-match-actions,
+  .solo-fallback-actions,
+  .bg-match-actions {
+    flex-direction: column;
+    width: 100%;
+  }
+
+  .post-match-actions button,
+  .solo-fallback-actions button {
+    width: 100%;
+  }
+
+  .bg-search-pill,
+  .bg-match-banner {
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    max-width: none;
+  }
+
+  .room-code-display {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

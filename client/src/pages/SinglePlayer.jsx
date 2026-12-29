@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
 import { useTheme } from '../contexts/ThemeContext';
 import GameBoard from '../components/GameBoard';
+import AudioControls from '../components/AudioControls';
 import { startSinglePlayerGame, makeSinglePlayerMove } from '../services/gameService';
 import { getGameStatus } from '../utils/gameUtils';
 import { getInstantAIMove } from '../utils/aiUtils';
@@ -156,6 +157,7 @@ const SinglePlayer = () => {
                     ← Back to Home
                 </button>
                 <h1>Single Player</h1>
+                <AudioControls />
             </div>
 
             {gameState === 'setup' && (

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useToast } from '../contexts/ToastContext';
 import GameBoard from '../components/GameBoard';
+import AudioControls from '../components/AudioControls';
 import { startLocalMultiplayerGame, makeLocalMultiplayerMove } from '../services/gameService';
 import { getGameStatus } from '../utils/gameUtils';
 import '../styles/LocalMultiplayer.css';
@@ -96,6 +97,7 @@ const LocalMultiplayer = () => {
                     ← Back to Home
                 </button>
                 <h1>Local Multiplayer</h1>
+                <AudioControls />
             </div>
 
             {gameState === 'setup' && (

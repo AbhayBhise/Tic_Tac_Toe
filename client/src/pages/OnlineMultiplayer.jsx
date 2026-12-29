@@ -4,6 +4,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSocket } from '../contexts/SocketContext';
 import GameBoard from '../components/GameBoard';
+import AudioControls from '../components/AudioControls';
 import { ThemeLoader } from '../components/ThemeLoader';
 import '../styles/OnlineMultiplayer.css';
 
@@ -452,6 +453,7 @@ const OnlineMultiplayer = () => {
                     ← Back to Home
                 </button>
                 <h1>Online Multiplayer</h1>
+                <AudioControls />
             </div>
 
             {error && (
