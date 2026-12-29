@@ -149,29 +149,83 @@
   50% { opacity: 1; transform: scale(1.08); }
 }
 
-/* Theme-Aware Loading Skeletons */
+/* Theme-Aware Loading Skeletons (matches real card grid & show geometry) */
 .theme-skeleton-grid.variant-cards {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-  gap: 20px;
-  max-width: 1100px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+  gap: 30px;
+  max-width: 1200px;
   margin: 0 auto;
+  padding-bottom: 40px;
 }
 
 .theme-skeleton-grid.variant-rows {
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  max-width: 1000px;
+  margin: 0 auto;
 }
 
 .theme-skeleton-card {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: var(--radius-md);
+  border-radius: 16px;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.sk-card-body {
   padding: 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
+}
+
+.sk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+/* Star Wars: Chamfered HUD skeleton cards */
+.skeleton-star_wars .theme-skeleton-card {
+  background: rgba(6, 14, 28, 0.88);
+  border: 1px solid rgba(56, 189, 248, 0.5);
+  border-radius: 0;
+  clip-path: polygon(0 14px, 14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%);
+  box-shadow: inset 0 0 24px rgba(56, 189, 248, 0.14);
+}
+
+.skeleton-star_wars .sk-btn {
+  border-radius: 0;
+  clip-path: polygon(0 8px, 8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%);
+}
+
+/* Stranger Things: 80s Crimson Neon skeleton cards */
+.skeleton-stranger_things .theme-skeleton-card {
+  background: rgba(10, 4, 7, 0.90);
+  border: 2px solid rgba(229, 9, 20, 0.65);
+  border-radius: 4px;
+  box-shadow: 0 0 22px rgba(229, 9, 20, 0.22), inset 0 0 16px rgba(229, 9, 20, 0.14);
+}
+
+.skeleton-stranger_things .sk-btn {
+  border-radius: 4px;
+}
+
+/* Harry Potter: Double-Ruled Crest skeleton cards */
+.skeleton-harry_potter .theme-skeleton-card {
+  background: rgba(10, 20, 24, 0.90);
+  border: 4px double rgba(245, 197, 66, 0.65);
+  border-radius: 6px;
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.6), inset 0 0 28px rgba(245, 197, 66, 0.1);
+}
+
+.skeleton-harry_potter .sk-btn {
+  border-radius: 4px;
 }
 
 .sk-block {
@@ -216,10 +270,12 @@
   background-size: 200% 100%;
 }
 
-.sk-media { height: 110px; }
-.sk-title { height: 20px; width: 65%; }
-.sk-line { height: 14px; width: 90%; }
+.sk-media { height: 155px; border-radius: 0; }
+.sk-title { height: 22px; width: 58%; }
+.sk-pill { height: 20px; width: 56px; border-radius: 999px; }
+.sk-line { height: 14px; width: 92%; }
 .sk-line.short { width: 55%; }
+.sk-btn { height: 42px; width: 100%; margin-top: 6px; border-radius: 8px; }
 
 @keyframes skShimmer {
   0% { background-position: 200% 0; }

@@ -79,10 +79,25 @@ export const ThemeSkeleton = ({ variant = 'cards', count = 6 }) => {
         <div className={`theme-skeleton-grid variant-${variant} skeleton-${activeThemeId}`} aria-hidden="true">
             {items.map((_, idx) => (
                 <div key={idx} className="theme-skeleton-card">
-                    {variant === 'cards' && <div className="sk-block sk-media" />}
-                    <div className="sk-block sk-title" />
-                    <div className="sk-block sk-line" />
-                    <div className="sk-block sk-line short" />
+                    {variant === 'cards' ? (
+                        <>
+                            <div className="sk-block sk-media" />
+                            <div className="sk-card-body">
+                                <div className="sk-row">
+                                    <div className="sk-block sk-title" />
+                                    <div className="sk-block sk-pill" />
+                                </div>
+                                <div className="sk-block sk-line" />
+                                <div className="sk-block sk-line short" />
+                                <div className="sk-block sk-btn" />
+                            </div>
+                        </>
+                    ) : (
+                        <div className="sk-card-body">
+                            <div className="sk-block sk-title" />
+                            <div className="sk-block sk-line short" />
+                        </div>
+                    )}
                 </div>
             ))}
         </div>
